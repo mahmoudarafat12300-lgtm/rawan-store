@@ -186,10 +186,10 @@ body.dark .palmenu{background:hsl(var(--h) calc(55% * var(--bs)) 12%)}.palmenu[h
  <section id="home" class="page active">
   <div class="welcome"><div><h1>مرحباً بك في روان ستور</h1><p>إليك ملخص نشاط متجرك اليوم</p></div><div class="date">◷ &nbsp; لوحة المدير</div></div>
   <div class="hero"><div class="hero-copy"><div class="hero-kicker">SMART RETAIL MANAGEMENT</div><h2 id="heroName">روان ستور</h2><p id="heroSub">كل تفاصيل متجرك في مكان واحد</p></div><div class="hero-stats"><div class="hstat"><small>مبيعات اليوم</small><b id="hsToday">—</b><span id="hsInv"></span></div><div class="hstat wide"><small>مبيعات آخر 7 أيام</small><b id="hsWeek">—</b><svg id="hsSpark" viewBox="0 0 140 44" preserveAspectRatio="none" aria-hidden="true"></svg></div></div></div>
-  <div class="section-head"><h3>المؤشرات المالية</h3><span>الربح محسوب من بداية الشهر الحالي</span></div>
+  <div class="section-head"><h3>المؤشرات المالية</h3><span>ملخص حالة المتجر</span></div>
   <div class="metrics">
    <div class="metric"><div class="metric-top"><span class="metric-label">المبيعات اليوم</span><span class="metric-icon">▣</span></div><div class="metric-value">— ج.م</div><div class="metric-foot">إجمالي فواتير اليوم</div></div>
-   <div class="metric"><div class="metric-top"><span class="metric-label">صافي الربح</span><span class="metric-icon">↗</span></div><div class="metric-value">— ج.م</div><div class="metric-foot">بعد المصروفات والتكاليف</div></div>
+   <div class="metric"><div class="metric-top"><span class="metric-label">فواتير اليوم</span><span class="metric-icon">↗</span></div><div class="metric-value">—</div><div class="metric-foot">عدد فواتير البيع</div></div>
    <div class="metric"><div class="metric-top"><span class="metric-label">رصيد الخزينة</span><span class="metric-icon">▤</span></div><div class="metric-value">— ج.م</div><div class="metric-foot">النقدية المتاحة</div></div>
    <div class="metric"><div class="metric-top"><span class="metric-label">قيمة المخزون</span><span class="metric-icon">▦</span></div><div class="metric-value">— ج.م</div><div class="metric-foot">محسوبة بتكلفة البضاعة</div></div>
    <div class="metric"><div class="metric-top"><span class="metric-label">ديون العملاء</span><span class="metric-icon">♙</span></div><div class="metric-value">— ج.م</div><div class="metric-foot">أرصدة مستحقة التحصيل</div></div>
@@ -380,8 +380,8 @@ function reportsPage(){
 function homePage(){
  const t=iso(),d=calcRange(t,t),m=calcRange(t.slice(0,8)+'01',t),v=document.querySelectorAll('#home .metric-value');if(v.length<6)return;
  const inv=get(K.products).reduce((a,p)=>a+(+p.qty||0)*(+p.cost||0),0),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0);
- const vals=[[d.invTotal,'sell'],[m.profit,'reports'],[cashBal(),'cash'],[inv,'stock'],[cb,'customers'],[sb,'purchases']];
- v.forEach((e,i)=>{e.textContent=can(vals[i][1])?money(vals[i][0]):'—'});
+ const vals=[[d.invTotal,'sell'],[d.count,'sell'],[cashBal(),'cash'],[inv,'stock'],[cb,'customers'],[sb,'purchases']];
+ v.forEach((e,i)=>{e.textContent=can(vals[i][1])?(i===1?(+vals[i][0]||0).toLocaleString('ar-EG'):money(vals[i][0])):'—'});
  const low=get(K.products).filter(p=>(+p.qty||0)<=minOf(p)).length,owing=get(K.customers).filter(c=>custBal(c.id)>0).length,al=document.querySelectorAll('#home .alert-text');
  if(al[0])al[0].firstChild.textContent=low?low+' أصناف قاربت على النفاد أو نفدت':'لا توجد أصناف قاربت على النفاد';
  if(al[1])al[1].firstChild.textContent=owing?owing+' عملاء عليهم أرصدة مستحقة':'لا توجد أرصدة مستحقة على العملاء';
