@@ -218,7 +218,7 @@ body.dark .palmenu{background:hsl(var(--h) calc(55% * var(--bs)) 12%)}.palmenu[h
  <section id="staff" class="page"><div id="staff-content"></div></section>
  <section id="reports" class="page"><div id="reports-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO • BLUE & SILVER EDITION • واجهة تجريبية غير متصلة بقاعدة بيانات فعلية</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO • RAWAN STORE</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -246,19 +246,38 @@ function addCash(type,amt,source,reason){
  balance+=type==='إيداع'?amt:-amt;put(K.cash,balance);
  let a=get(K.moves);a.unshift({date:new Date().toLocaleString('ar-EG'),type,amt,source,reason,balance});put(K.moves,a);render();toast('تم تسجيل الحركة وتحديث رصيد الخزينة في النموذج التجريبي');
 }
+function capitalBox(){
+ const P=get(K.products);let inv=0,mn=0,need=0;
+ P.forEach(p=>{const q=+p.qty||0,c=+p.cost||0,m=minOf(p);inv+=q*c;mn+=m*c;need+=Math.max(0,m-q)*c});
+ const cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0),cash=cashBal(),total=r2(cash+inv+cb-sb),safe=Math.max(0,r2(cash-need));
+ const bx=(l,v,n)=>`<div class="stat-box"><small>${l}</small><b>${money(v)}</b>${n?`<small style="margin-top:4px">${n}</small>`:''}</div>`;
+ return `<div class="subhead">رأس المال</div><div class="stat-row">${bx('إجمالي رأس المال',total,'الخزينة + البضاعة + مستحق العملاء − مستحق الموردين')}${bx('رأس مال البضاعة المتبقية',inv,'المتبقي × التكلفة')}${bx('رأس مال الحد الأدنى للبضاعة',mn,'لا تنزل بالبضاعة عن هذا الرقم')}${bx('المتاح للسحب بأمان',safe,need>0?'بعد تخصيص '+money(need)+' لإعادة توريد الناقص':'الخزينة بعد تغطية الناقص (لا يوجد نقص)')}</div>`}
 function cashPage(){
  let moves=get(K.moves),bal=+get(K.cash,0);
  document.getElementById('cash-content').innerHTML=`<div class="module">${header('الخزينة والمركز المالي','إدارة رصيد النقدية والإيداعات والسحوبات وسجل الحركة')}
  <div class="stat-row"><div class="stat-box"><small>الرصيد الحالي</small><b>${money(bal)}</b></div><div class="stat-box"><small>إجمالي الإيداعات</small><b>${money(moves.filter(x=>x.type==='إيداع').reduce((s,x)=>s+x.amt,0))}</b></div><div class="stat-box"><small>إجمالي السحوبات</small><b>${money(moves.filter(x=>x.type==='سحب').reduce((s,x)=>s+x.amt,0))}</b></div></div>
+ ${capitalBox()}
  <div class="subhead">إضافة رصيد للخزينة / تسجيل سحب</div>${form('cashform',[inp('نوع الحركة','type','text',['إيداع','سحب']),inp('المبلغ بالجنيه','amt','number'),inp('مصدر / وجهة المبلغ','source','text'),inp('سبب الحركة أو البيان','reason')],'تسجيل الحركة')}
  <div class="note"><b>ملاحظة محاسبية:</b> الإيداع ليس ربحاً تلقائياً. حدّد مصدره مثل رأس مال المالك أو رصيد افتتاحي أو تحويل من خزينة أخرى أو تحصيل عميل. التحصيل لا يُسجل كمبيعات جديدة مرة ثانية.</div>
  <h3>سجل حركة الخزينة</h3>${table(['التاريخ','الحركة','المصدر / الوجهة','البيان','المبلغ','الرصيد بعد الحركة'],moves.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.type}</td><td>${esc(x.source)}</td><td>${esc(x.reason)}</td><td>${money(x.amt)}</td><td>${money(x.balance)}</td></tr>`))}</div>`;
  document.getElementById('cashform').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);addCash(f.get('type'),f.get('amt'),f.get('source'),f.get('reason'))};
 }
+const minOf=p=>(p.min!==undefined&&p.min!==''&&p.min!==null&&!Number.isNaN(+p.min))?+p.min:ST().low;
+function soldMap(){const m={},add=(id,n)=>{if(id)m[id]=(m[id]||0)+n};
+ get(K.sales).forEach(x=>add(x.pid,+x.qty||0));
+ get(K.returns).forEach(x=>{if(x.kind==='sale')add(x.pid,-(+x.qty||0))});
+ get(K.exchanges).forEach(x=>{add(x.bpid,+x.bq||0);add(x.apid,-(+x.aq||0))});return m}
+function stockPage(){
+ const SM=soldMap(),P=get(K.products);let cap=0,left=0,mn=0,over=0,need=0;
+ P.forEach(p=>{const q=+p.qty||0,sd=SM[p.id]||0,c=+p.cost||0,m=minOf(p);cap+=(q+sd)*c;left+=q*c;mn+=m*c;over+=Math.max(0,q-m)*c;need+=Math.max(0,m-q)*c});
+ simplePage('stock','المخزون والمنتجات','الوارد رقم ثابت، والمباع يُخصم منه ويظهر المتبقي', 'products',[inp('اسم الصنف / الموديل','name'),inp('القسم','category'),inp('اللون','color'),inp('المقاس','size'),inp('الباركود','barcode'),inp('الكمية الواردة','qty','number'),inp('تكلفة القطعة','cost','number'),inp('سعر البيع','price','number'),'<div class="field"><label>الحد الأدنى للكمية (اختياري)</label><input name="min" type="number" min="0" step="1"></div>'],['الصنف','القسم','اللون','المقاس','الباركود','الوارد','المباع','المتبقي','الحد الأدنى','التكلفة','سعر البيع','رأس مال المتبقي'],x=>{const q=+x.qty||0,sd=SM[x.id]||0,m=minOf(x),low=q<=m;return `<tr><td>${esc(x.name)}</td><td>${esc(x.category)}</td><td>${esc(x.color)}</td><td>${esc(x.size)}</td><td>${esc(x.barcode)}</td><td>${q+sd}</td><td>${sd}</td><td${low?' style="color:#e25b63;font-weight:800"':' style="font-weight:800"'}>${q}${low?' ⚠':''}</td><td>${m}</td><td>${money(x.cost)}</td><td>${money(x.price)}</td><td>${money(q*(+x.cost||0))}</td></tr>`});
+ const card=(l,v,foot)=>`<div class="metric"><div class="metric-top"><span class="metric-label">${l}</span></div><div class="metric-value">${money(v)}</div><div class="metric-foot">${foot}</div></div>`;
+ el('f-stock').insertAdjacentHTML('afterend','<div class="metrics" style="margin:14px 0">'+card('رأس مال البضاعة كاملة',cap,'الوارد × التكلفة')+card('رأس مال المتبقي',left,'المتبقي × التكلفة')+card('رأس مال الحد الأدنى',mn,'الحد الأدنى × التكلفة')+card('الفائض فوق الحد الأدنى',over,'يمكن بيعه قبل النزول عن الحد')+card('المطلوب لإعادة التوريد',need,'أصناف تحت الحد الأدنى')+'</div>');
+}
 function simplePage(id,title,desc,key,fields,heads,mapper){
  let a=get(K[key]);document.getElementById(id+'-content').innerHTML=`<div class="module">${header(title,desc)}${form('f-'+id,fields)}
  ${table(heads,a.map(mapper))}</div>`;
- document.getElementById('f-'+id).onsubmit=e=>{e.preventDefault();let o=Object.fromEntries(new FormData(e.target));o.date=new Date().toLocaleDateString('ar-EG');o.id=uid();if((key==='customers'||key==='suppliers')&&a.some(x=>String(x.name||'').trim()===String(o.name||'').trim()))return toast('هذا الاسم مسجل من قبل');if(key==='products'){const q=+o.qty;if(!Number.isInteger(q)||q<0)return toast('الكمية يجب أن تكون عدداً صحيحاً');o.qty=q}a.unshift(o);put(K[key],a);render();toast('تم الحفظ')};
+ document.getElementById('f-'+id).onsubmit=e=>{e.preventDefault();let o=Object.fromEntries(new FormData(e.target));o.date=new Date().toLocaleDateString('ar-EG');o.id=uid();if((key==='customers'||key==='suppliers')&&a.some(x=>String(x.name||'').trim()===String(o.name||'').trim()))return toast('هذا الاسم مسجل من قبل');if(key==='products'){const q=+o.qty;if(!Number.isInteger(q)||q<0)return toast('الكمية يجب أن تكون عدداً صحيحاً');o.qty=q;o.min=(o.min===''||o.min===undefined)?'':+o.min;const nk=s=>String(s||'').trim().toLowerCase(),ex=a.find(x=>(nk(o.barcode)&&nk(x.barcode)===nk(o.barcode))||(nk(x.name)===nk(o.name)&&nk(x.color)===nk(o.color)&&nk(x.size)===nk(o.size)));if(ex){const old=+ex.qty||0,c=+o.cost;if(q>0&&o.cost!==''&&c>=0)ex.cost=old>0?r2((old*(+ex.cost||0)+q*c)/(old+q)):c;if(o.price!==''&&o.price!==undefined)ex.price=o.price;ex.qty=old+q;if(o.min!==''&&o.min!==undefined)ex.min=+o.min;put(K[key],a);render();return toast('الصنف موجود: أُضيفت '+q+' إلى المخزون، المتوفر الآن '+ex.qty)}}a.unshift(o);put(K[key],a);render();toast('تم الحفظ')};
 }
 
 
@@ -363,7 +382,7 @@ function homePage(){
  const inv=get(K.products).reduce((a,p)=>a+(+p.qty||0)*(+p.cost||0),0),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0);
  const vals=[[d.invTotal,'sell'],[m.profit,'reports'],[cashBal(),'cash'],[inv,'stock'],[cb,'customers'],[sb,'purchases']];
  v.forEach((e,i)=>{e.textContent=can(vals[i][1])?money(vals[i][0]):'—'});
- const low=get(K.products).filter(p=>(+p.qty||0)<=ST().low).length,owing=get(K.customers).filter(c=>custBal(c.id)>0).length,al=document.querySelectorAll('#home .alert-text');
+ const low=get(K.products).filter(p=>(+p.qty||0)<=minOf(p)).length,owing=get(K.customers).filter(c=>custBal(c.id)>0).length,al=document.querySelectorAll('#home .alert-text');
  if(al[0])al[0].firstChild.textContent=low?low+' أصناف قاربت على النفاد أو نفدت':'لا توجد أصناف قاربت على النفاد';
  if(al[1])al[1].firstChild.textContent=owing?owing+' عملاء عليهم أرصدة مستحقة':'لا توجد أرصدة مستحقة على العملاء';
  
@@ -574,7 +593,7 @@ function exchangePage(){
 
 function render(){gate();
  cashPage();salesPage();purchasesPage();collectionsPage();expensesPage();returnsPage();exchangePage();
- simplePage('stock','المخزون والمنتجات','الموديلات والألوان والمقاسات والباركود والكميات والتكلفة', 'products',[inp('اسم الصنف / الموديل','name'),inp('القسم','category'),inp('اللون','color'),inp('المقاس','size'),inp('الباركود','barcode'),inp('الكمية','qty','number'),inp('تكلفة القطعة','cost','number'),inp('سعر البيع','price','number')],['الصنف','القسم','اللون','المقاس','الباركود','الكمية','التكلفة','سعر البيع'],x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.category)}</td><td>${esc(x.color)}</td><td>${esc(x.size)}</td><td>${esc(x.barcode)}</td><td>${x.qty}</td><td>${money(x.cost)}</td><td>${money(x.price)}</td></tr>`);
+ stockPage();
  simplePage('customers','العملاء','ملفات العملاء وبيانات التواصل وكشوف الحساب', 'customers',[inp('اسم العميل','name'),inp('رقم الهاتف','phone'),inp('العنوان','address')],['الاسم','الهاتف','العنوان','الرصيد المستحق لنا'],x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.address)}</td><td>${money(custBal(x.id))}</td></tr>`);
  simplePage('suppliers','الموردون','بيانات الموردين وكشوف الحساب والمدفوعات', 'suppliers',[inp('اسم المورد','name'),inp('رقم الهاتف','phone'),inp('ملاحظات','notes')],['اسم المورد','الهاتف','ملاحظات','الرصيد المستحق له'],x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.notes)}</td><td>${money(suppBal(x.id))}</td></tr>`);
  staffPage();
