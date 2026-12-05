@@ -162,6 +162,26 @@ body.dark .palmenu{background:hsl(var(--h) calc(55% * var(--bs)) 12%)}.palmenu[h
 .loy-offer{border-radius:12px;padding:10px;background:hsl(var(--ha) 70% 50% / .12);font-size:12px;line-height:1.9}.loy-offer small{color:var(--muted)}
 .wbars{display:flex;gap:6px;align-items:flex-end;height:130px;margin:10px 0}.wbars>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:9px;text-align:center}.wbars small{font-size:9px;color:var(--muted)}.wbars i{display:block;width:100%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,hsl(var(--ha) 70% 55%),hsl(var(--ha) 70% 38%))}
 
+#vafab{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:45;width:56px;height:56px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(145deg,hsl(var(--ha) 70% 52%),hsl(var(--ha) 72% 34%));box-shadow:0 10px 26px hsl(var(--ha) 70% 25% / .45)}
+@media(min-width:761px){#vafab{bottom:24px}}
+body.va-open #vafab{display:none}
+#vasheet{position:fixed;z-index:80;left:0;right:0;bottom:0;max-height:82vh;height:min(560px,82vh);display:flex;flex-direction:column;background:var(--fieldbg);color:var(--ink);border:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -14px 40px #0005;padding-bottom:env(safe-area-inset-bottom,0px)}
+#vasheet[hidden]{display:none}
+@media(min-width:761px){#vasheet{left:24px;right:auto;bottom:24px;width:430px;border-radius:20px}}
+.vahead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+#vabody{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.vm{max-width:92%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.vm.me{align-self:flex-start;background:hsl(var(--ha) 70% 50% / .16)}
+.vm.bot{align-self:flex-end;background:var(--thbg);border:1px solid var(--line)}
+.vbtns{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-end}
+.vabar{border-top:1px solid var(--line);padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px}
+.vabar small{color:var(--muted);font-size:11px}
+#vaform{display:flex;gap:8px;align-items:center}
+#vainp{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--fieldbg);color:var(--ink);padding:0 12px;font-size:14px}
+#vamic{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--thbg);color:var(--ink);cursor:pointer}
+#vamic.on{background:#e25b63;color:#fff;border-color:#e25b63;animation:vp 1.1s infinite}
+@keyframes vp{50%{box-shadow:0 0 0 8px #e25b6340}}
+
 #cloud{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:radial-gradient(500px 300px at 80% 0%,hsl(var(--ha) 60% 40% / .35),transparent 70%),hsl(var(--h) 80% 9%)}#cloud[hidden]{display:none}
 .cbox{width:min(380px,100%);background:#fff;color:#172f4d;border-radius:22px;padding:28px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 70px #0008}
 .cbox h2{margin:0;letter-spacing:1px;font-size:20px}.cbox p{margin:0;font-size:13px;line-height:1.9;color:#53657c}
@@ -243,7 +263,7 @@ body.dark .palmenu{background:hsl(var(--h) calc(55% * var(--bs)) 12%)}.palmenu[h
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const K={cash:'rs5_cash',moves:'rs5_moves',products:'rs5_products',sales:'rs5_sales',customers:'rs5_customers',suppliers:'rs5_suppliers',purchases:'rs5_purchases',collections:'rs5_collections',expenses:'rs5_expenses',staff:'rs5_staff',returns:'rs5_returns',exchanges:'rs5_exchanges',payments:'rs5_payments',payroll:'rs5_payroll',settings:'rs5_settings'};
+const K={cash:'rs5_cash',moves:'rs5_moves',products:'rs5_products',sales:'rs5_sales',customers:'rs5_customers',suppliers:'rs5_suppliers',purchases:'rs5_purchases',collections:'rs5_collections',expenses:'rs5_expenses',staff:'rs5_staff',returns:'rs5_returns',exchanges:'rs5_exchanges',payments:'rs5_payments',payroll:'rs5_payroll',settings:'rs5_settings',adj:'rs5_adj'};
 const CACHE={};let DB=null,DL=null;
 const get=(k,d=[])=>{const v=CACHE[k];return v===undefined||v===null?d:JSON.parse(JSON.stringify(v))};
 const put=(k,v)=>{CACHE[k]=v;if(DB){DB.doc('kv/'+k).set({v}).catch(e=>toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة التخزين':e&&e.code==='invalid_argument'?'وصل هذا السجل للحد الأقصى للحجم، نزّل نسخة احتياطية':'تعذر الحفظ، حاول مرة أخرى'))}else{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -705,7 +725,253 @@ function exchangePage(){
   render();toast('تم الاستبدال');};
 }
 
-function render(){gate();LY=loyaltyData();
+/* ===== voice / text assistant (Egyptian dialect, rule based) ===== */
+const VA={log:[],pending:null,count:null,rec:null,open:false};
+const vnorm=t=>String(t||'').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ة/g,'ه').replace(/٪/g,'%').replace(/[؟?!.،,؛:]/g,' ').replace(/\s+/g,' ').trim();
+const vstem=w=>{w=vnorm(w);if(w.length>3&&w.startsWith('ال'))w=w.slice(2);if(w.length>4&&/(ين|ات|ون|ان)$/.test(w))w=w.slice(0,-2);if(w.length>3&&w.endsWith('ه'))w=w.slice(0,-1);return w};
+const VN_U={واحد:1,واحده:1,اتنين:2,اثنين:2,تنين:2,اثنان:2,تلاته:3,ثلاثه:3,تلات:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,تمانيه:8,ثمانيه:8,ثمان:8,تسعه:9,تسع:9,عشره:10,عشر:10,حداشر:11,احداشر:11,اتناشر:12,اطناشر:12,تلتاشر:13,تلاتاشر:13,اربعتاشر:14,خمستاشر:15,ستاشر:16,سبعتاشر:17,تمنتاشر:18,تسعتاشر:19,عشرين:20,تلاتين:30,ثلاثين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,تمانين:80,ثمانين:80,تسعين:90,ميه:100,مايه:100,مئه:100,مائه:100,ميتين:200,مئتين:200,تلتميه:300,تلاتميه:300,ثلاثميه:300,ثلاثمائه:300,ربعميه:400,اربعميه:400,اربعمائه:400,خمسميه:500,خمسمائه:500,ستميه:600,ستمائه:600,سبعميه:700,سبعمائه:700,تمنميه:800,ثمانميه:800,ثمانمائه:800,تسعميه:900,تسعمائه:900};
+const VN_T={الف:1,الاف:1,تلاف:1};
+function numberize(text){
+ const tk=vnorm(text).split(' ');const out=[];
+ const isNum=(w,nx)=>/^\d+(\.\d+)?$/.test(w)||(w in VN_U&&!((w==='ميه'||w==='مايه')&&/^\d/.test(nx||'')))||w in VN_T||w==='الفين'||w==='نص'||w==='نصف'||w==='ربع';
+ const bare=(w,nx)=>w.length>2&&w[0]==='و'&&isNum(w.slice(1),nx)?w.slice(1):w;
+ for(let i=0;i<tk.length;){
+  let w=bare(tk[i],tk[i+1]);
+  if(isNum(w,tk[i+1])){
+   let total=0,cur=0,last=0,j=i,used=false;
+   while(j<tk.length){
+    let x=tk[j];if(x==='و'&&j+1<tk.length&&isNum(bare(tk[j+1],tk[j+2]),tk[j+2])&&used){j++;continue}
+    x=bare(x,tk[j+1]);if(!isNum(x,tk[j+1]))break;
+    if(/^\d/.test(x)){cur+=parseFloat(x);last=0}
+    else if(x==='الفين'){total+=2000+(cur?0:0)}
+    else if(x in VN_T){total+=(cur||1)*1000;cur=0;last=0}
+    else if((x==='ميه'||x==='مايه'||x==='مئه'||x==='مائه')&&last>=3&&last<=9){cur=cur-last+last*100;last=0}
+    else if(x==='نص'||x==='نصف'){cur+=0.5}
+    else if(x==='ربع'){cur+=0.25}
+    else{const v=VN_U[x];cur+=v;last=v<10?v:0}
+    used=true;j++}
+   out.push(String(total+cur));i=j}
+  else{out.push(tk[i]);i++}}
+ return out.join(' ')}
+const V_STOP=new Set('بيع بع بعت ابيع بيعلي اعمل عايز عاوز عايزه نفسي انا لو سمحت فاتوره فاتورة سجل ل لل العميل عميل للعميل على ع باسم بخصم خصم جنيه جنية ج قطعه قطع حته حتت وحده من في ف ب ده دي النهارده اجل دين بالاجل الحساب الصنف صنف مقاس لون كمان'.split(' ').map(vnorm));
+function vFindCustomer(tokens){
+ const C=get(K.customers);if(!C.length)return{c:null,used:new Set()};
+ const used=new Set();let best=null,bs=0,ties=[];
+ C.forEach(c=>{const nt=vnorm(c.name).split(' ').map(vstem).filter(x=>x.length>1);let sc=0,u=[];
+  tokens.forEach((t,i)=>{const cands=[t];if(t.startsWith('لل'))cands.push(t.slice(2));if(t.startsWith('ل')&&t.length>2)cands.push(t.slice(1));if(t.startsWith('ال'))cands.push(t.slice(2));
+   if(cands.some(x=>nt.includes(vstem(x))&&vstem(x).length>1)){sc++;u.push(i)}});
+  if(sc>bs){bs=sc;best=c;ties=[c];used.clear();u.forEach(i=>used.add(i))}else if(sc===bs&&sc>0){ties.push(c)}});
+ return{c:bs>0&&ties.length===1?best:null,ambiguous:ties.length>1&&bs>0?ties:null,used}}
+function vProdWords(p){const w=new Set(),nm=new Set();vnorm(p.name).split(' ').forEach(x=>{if(x)nm.add(vstem(x))});[p.category,p.color].forEach(x=>vnorm(x).split(' ').forEach(y=>{if(y)w.add(vstem(y))}));return{nm,w,size:vnorm(p.size),bar:vnorm(p.barcode)}}
+function vMatchProduct(words,nums,P){
+ const res=[];
+ P.forEach(p=>{const pw=vProdWords(p);let sc=0,nameHit=0;
+  words.forEach(t=>{const s=vstem(t);if(!s||s.length<2)return;if(pw.nm.has(s)){sc+=3;nameHit++}else if(pw.w.has(s))sc+=1;else if(s.length>3&&[...pw.nm].some(n=>n.length>3&&(n.startsWith(s)||s.startsWith(n)))){sc+=2;nameHit++}});
+  let sizeHit=false;nums.forEach(n=>{if(pw.size&&pw.size===String(n)){sc+=1;sizeHit=true}});
+  if(pw.bar&&(words.concat(nums.map(String))).some(t=>vnorm(t)===pw.bar)){sc+=10;nameHit++}
+  if(nameHit>0)res.push({p,sc,sizeHit})});
+ res.sort((a,b)=>b.sc-a.sc);
+ if(!res.length)return{p:null,cands:[]};
+ const top=res.filter(x=>x.sc===res[0].sc);
+ return{p:top.length===1?top[0].p:null,cands:top.map(x=>x.p),sizeHit:top[0].sizeHit}}
+function vSplitGroups(tokens,P){
+ const vocab=new Set();P.forEach(p=>{const pw=vProdWords(p);pw.nm.forEach(x=>vocab.add(x));pw.w.forEach(x=>vocab.add(x))});
+ const g=[[]];
+ tokens.forEach(t=>{if(t==='و'||t==='+'||t==='،'){g.push([]);return}
+  if(t.length>3&&t[0]==='و'&&!vocab.has(vstem(t))&&vocab.has(vstem(t.slice(1)))){g.push([t.slice(1)]);return}
+  g[g.length-1].push(t)});
+ return g.filter(x=>x.length)}
+function vDual(t){const s=vnorm(t);return /(ين)$/.test(s)&&s.length>4}
+function vItems(tokens,P,force){
+ const items=[],problems=[];
+ vSplitGroups(tokens,P).forEach((grp,gi)=>{
+  const nums=grp.filter(t=>/^\d+(\.\d+)?$/.test(t)),words=grp.filter(t=>!/^\d+(\.\d+)?$/.test(t)&&!V_STOP.has(t));
+  if(!words.length&&!nums.length)return;
+  let m=vMatchProduct(words,nums,P);
+  if(!m.p&&force&&force[gi]){m.p=P.find(x=>x.id===force[gi])||null}
+  if(!m.p){problems.push(m.cands.length?{type:'ambiguous',gi,cands:m.cands,text:grp.join(' ')}:{type:'none',text:grp.join(' ')});return}
+  const sz=vnorm(m.p.size);let qn=nums.filter(n=>n!==sz),qty=qn.length?parseFloat(qn[0]):(words.some(vDual)?2:1);
+  if(nums.length&&!qn.length&&nums.includes(sz))qty=words.some(vDual)?2:1;
+  items.push({p:m.p,qty,gi})});
+ return{items,problems}}
+function vSay(html,opt={}){VA.log.push({who:'bot',html,...opt});vRender()}
+function vUser(t){VA.log.push({who:'me',html:esc(t)});vRender()}
+function vMoney(n){return money(n)}
+function vPeriod(t){const today=new Date(),ws=weekStart(today);
+ if(/امبارح|مبارح|امس/.test(t)){const d=new Date();d.setDate(d.getDate()-1);return{a:iso(d),b:iso(d),label:'أمس'}}
+ if(/اسبوع/.test(t))return{a:iso(ws),b:iso(today),label:'هذا الأسبوع'};
+ if(/شهر/.test(t)){const d=new Date(today.getFullYear(),today.getMonth(),1);return{a:iso(d),b:iso(today),label:'هذا الشهر'}}
+ return{a:iso(today),b:iso(today),label:'اليوم'}}
+function vDeny(){return 'ليس لديك صلاحية لهذا الأمر.'}
+function vHelp(){return '<b>أقدر أساعدك في:</b><br>• <b>أسئلة:</b> «كام باقي من القميص الأزرق؟»، «بعنا كام النهاردة؟»، «الخزنة فيها كام؟»، «مين أفضل عملاء؟»، «ايه اللي قرب يخلص؟»، «مين عليه فلوس؟»<br>• <b>بيع:</b> «بيع قميصين أزرق لمحمد»، «بيع 3 جينز بخصم 10 في المية»<br>• <b>مصروف:</b> «سجل مصروف كهرباء 300»<br>• <b>الخزينة:</b> «حط 1000 في الخزنة»، «اسحب 500 من الخزنة»<br>• <b>جرد:</b> قل «ابدأ جرد» ثم «قميص أزرق 20» لكل صنف، وفي النهاية «خلصنا»'}
+function vStockLine(p){const SM=soldMap(),sd=Math.max(0,SM[p.id]||0),q=+p.qty||0;return esc(pLabel(p))+': المتبقي <b>'+q+'</b> (الوارد '+(q+sd)+'، المباع '+sd+')'}
+function vRun(raw,opts={}){
+ const text=vnorm(numberize(raw).replace(/(^|\s)(?:في|ب|ف)\s*(?:ال)?(?:ميه|مية|مئه|مئة)(?=\s|$)/g,' % ').replace(/(\d)\s*بالميه/g,'$1 %'));
+ if(!text)return;
+ if(!opts.silent)vUser(raw);
+ const t=text,tk=t.split(' ');
+ /* pending confirmation */
+ if(VA.pending){
+  if(/^(تمام|ايوه|اه|ايوا|اكد|تاكيد|نفذ|اوك|ok|ماشي|موافق|احفظ|سجل|اعمل)$/.test(t)||/^(تمام|ايوه|اكد|نفذ) /.test(t)){const pnd=VA.pending;VA.pending=null;return pnd.run()}
+  if(/^(لا|الغي|لغي|الغاء|بلاش|لاء|وقف)/.test(t)){VA.pending=null;return vSay('تم الإلغاء.')}
+ }
+ if(/^(مساعده|ساعدني|اوامر|الاوامر|تعمل ايه|تقدر تعمل|ازاي|help)/.test(t)||/ايه اللي تقدر/.test(t))return vSay(vHelp());
+ /* stock count mode */
+ if(VA.count)return vCountInput(raw,t,tk,opts);
+ if(/(ابدا|ابتدي|بدايه|عايز اعمل|اعمل|ابدأ|نبدا|هنبدا|يلا)?\s*(ال)?جرد/.test(t)&&!/كام|كم/.test(t)){
+  if(!can('stock'))return vSay(vDeny());
+  VA.count={items:{},order:[]};return vSay('بدأ الجرد. قل اسم الصنف والكمية اللي عديتها، مثل: «قميص أزرق 20». وفي النهاية قل «خلصنا».')}
+ /* ---- queries ---- */
+ if(/(مبيعات|بعنا|بعت|باع)/.test(t)&&/(النهارده|اليوم|امبارح|مبارح|اسبوع|شهر|كام|كم)/.test(t)&&!/\d+\s*[^\d%]/.test(t.replace(/(بخصم|خصم).*/,''))){
+  if(!can('sell'))return vSay(vDeny());const P=vPeriod(t),c=calcRange(P.a,P.b);
+  return vSay('مبيعات <b>'+P.label+'</b>: '+vMoney(c.invTotal)+' من '+c.count+' فاتورة'+(c.count?'، متوسط الفاتورة '+vMoney(c.invTotal/c.count):'')+'.')}
+ if(/(صافي|ربح|مكسب|ارباح)/.test(t)&&/(كام|كم|الاسبوع|الشهر|النهارده|اليوم|صافي)/.test(t)){
+  if(!can('reports'))return vSay(vDeny());const P=vPeriod(t),c=calcRange(P.a,P.b);return vSay('صافي الربح <b>'+P.label+'</b>: '+vMoney(c.profit)+' (مجمل الربح '+vMoney(c.gross)+').')}
+ if(/(خزنه|خزينه|رصيد|كاش|نقديه)/.test(t)&&/(كام|كم|رصيد|فيها|فيه|الحد)/.test(t)&&!/(حط|ضيف|اضف|زود|ايداع|ودع|اسحب|سحب|خد|خذ|طلع|اطلع)/.test(t)){
+  if(!can('cash'))return vSay(vDeny());const C=cashHealth();
+  return vSay('رصيد الخزينة <b>'+vMoney(C.cash)+'</b>.'+(C.mn>0?'<br>الحد الأدنى '+vMoney(C.mn)+' ('+C.pc+'٪ من البضاعة)، المتاح للسحب بأمان <b>'+vMoney(C.safe)+'</b>'+(C.s==='low'?'<br><b style="color:#e25b63">تنبيه: الخزينة تحت الحد الأدنى بمقدار '+vMoney(C.gap)+'</b>':C.s==='near'?'<br><b style="color:#b47b25">تنبيه: الخزينة تقترب من الحد الأدنى</b>':''):''))}
+ if(/(راس المال|رأس المال|راسمال|راس مال)/.test(t)){
+  if(!can('cash'))return vSay(vDeny());const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0);
+  return vSay('إجمالي رأس المال <b>'+vMoney(C.cash+C.inv+cb-sb)+'</b><br>الخزينة '+vMoney(C.cash)+' + البضاعة '+vMoney(C.inv)+' + مستحق العملاء '+vMoney(cb)+' − مستحق الموردين '+vMoney(sb))}
+ if(/(افضل|احسن|اكتر|اكبر|اهم).*(عميل|عملاء|زبون|زباين|زبائن)|(عملاء|زباين).*(افضل|اكتر)/.test(t)){
+  if(!can('customers'))return vSay(vDeny());if(!LY.top.length)return vSay('لا توجد مشتريات مرتبطة بعملاء في آخر '+LY.days+' يوماً.');
+  return vSay('<b>أفضل عملائك في آخر '+LY.days+' يوماً:</b><br>'+LY.top.map(o=>o.rank+'. '+esc(o.c.name)+': '+vMoney(o.spend)+(o.offer&&o.offer.pct>0&&!o.offer.used?' · عرض مقترح خصم '+o.offer.pct+'٪':'')).join('<br>'))}
+ if(/(قرب يخلص|هيخلص|هتخلص|خلصت|ناقص|نواقص|النواقص|قربت|لازم اجيب|اطلب)/.test(t)&&!/\d/.test(t)){
+  if(!can('stock'))return vSay(vDeny());const H=stockHealth(),L=H.items.filter(i=>i.s!=='ok').sort((a,b)=>a.q-b.q);
+  return vSay(L.length?'<b>أصناف تحتاج متابعة:</b><br>'+L.slice(0,10).map(i=>esc(pLabel(i.p))+': باقي '+i.q+(i.s==='low'?' (وصل لحد النفاد)':' (يقترب)')).join('<br>')+(L.length>10?'<br>... و'+(L.length-10)+' أخرى':''):'لا توجد أصناف قريبة من النفاد حالياً.')}
+ if(/(ديون|مديونيه|عليه فلوس|عليهم فلوس|مين عليه|مين عليهم|عليه حساب|مستحق)/.test(t)){
+  if(!can('customers'))return vSay(vDeny());const L=get(K.customers).map(c=>({c,b:custBal(c.id)})).filter(x=>x.b>0).sort((a,b)=>b.b-a.b);
+  return vSay(L.length?'<b>العملاء المدينون:</b><br>'+L.slice(0,8).map(x=>esc(x.c.name)+': '+vMoney(x.b)).join('<br>')+'<br>الإجمالي '+vMoney(L.reduce((a,x)=>a+x.b,0)):'لا توجد أرصدة مستحقة على العملاء.')}
+ if(/(راكد|واقف|مش بيتباع|مبيعتش)/.test(t)){
+  if(!can('stock'))return vSay(vDeny());const d=new Date();d.setDate(d.getDate()-30);const sold=new Set(get(K.sales).filter(x=>x.d>=iso(d)).map(x=>x.pid)),L=get(K.products).filter(p=>(+p.qty||0)>0&&!sold.has(p.id));
+  return vSay(L.length?'<b>أصناف راكدة (بدون بيع ٣٠ يوماً):</b><br>'+L.slice(0,10).map(p=>esc(pLabel(p))+': '+p.qty).join('<br>'):'لا توجد أصناف راكدة.')}
+ /* ---- treasury movements ---- */
+ const amtM=t.match(/(\d+(?:\.\d+)?)/),amt=amtM?parseFloat(amtM[1]):0;
+ const hasT=/(خزنه|خزينه)/.test(t);
+ if((hasT&&/(اسحب|سحب|خد|خذ|اطلع|طلع|شيل|نزل)/.test(t)||/^(اسحب|سحب) /.test(t))&&amt>0)return vCashMove('سحب',amt,raw);
+ if((hasT&&/(حط|حطيت|ضيف|اضف|زود|ايداع|ودع|دخل|حطلي)/.test(t)||/^ايداع/.test(t))&&amt>0)return vCashMove('إيداع',amt,raw);
+ if(/(مصروف|مصاريف|دفعت|صرفت|دفع|صرف)/.test(t)&&amt>0)return vExpense(t,amt,raw);
+ /* ---- sale ---- */
+ if(/(^| )(بيع|بع|بعت|ابيع|بيعلي|فاتوره|خرج|حسب)( |$)/.test(t))return vSale(tk,t,opts);
+ /* ---- stock lookup ---- */
+ const P=get(K.products);
+ if(P.length&&/(كام|كم|باقي|فاضل|متبقي|متوفر|موجود|عندي|عندنا|الكميه|مخزون)/.test(t)){
+  if(!can('stock'))return vSay(vDeny());
+  const words=tk.filter(x=>!/^\d+$/.test(x)&&!V_STOP.has(x)),nums=tk.filter(x=>/^\d+$/.test(x)),m=vMatchProduct(words,nums,P);
+  if(m.p)return vSay(vStockLine(m.p)+'.');
+  if(m.cands.length)return vSay('قصدك أي صنف؟',{choices:m.cands.slice(0,5).map(p=>({label:pLabel(p),run:()=>vSay(vStockLine(p)+'.')}))});
+ }
+ vSay('ما فهمت قصدك. جرّب مثلاً: «كام باقي من القميص الأزرق؟» أو «بيع قميصين لمحمد»، أو قل «مساعدة» لقائمة الأوامر.')}
+function vCashMove(type,amt,raw){
+ if(!can('cash'))return vSay(vDeny());
+ const run=()=>{const before=cashBal();WARNED=null;addCash(type,amt,'أمر صوتي',raw);
+  if(WARNED){return vSay('<b style="color:#b47b25">هذه العملية تنزل الخزينة تحت الحد الأدنى.</b> هل تريد المتابعة؟',{confirm:{label:'تأكيد رغم التحذير',run:()=>{addCash(type,amt,'أمر صوتي',raw);vSay(cashBal()!==before?'تم تسجيل '+type+' بمبلغ '+vMoney(amt)+'. رصيد الخزينة الآن <b>'+vMoney(cashBal())+'</b>.':'لم تُسجَّل العملية.')}}})}
+  vSay(cashBal()!==before?'تم تسجيل '+type+' بمبلغ '+vMoney(amt)+'. رصيد الخزينة الآن <b>'+vMoney(cashBal())+'</b>.':'لم تُسجَّل العملية (راجع الرسالة بالأعلى).')};
+ const after=r2(cashBal()+(type==='إيداع'?amt:-amt));
+ VA.pending={run};vSay('<b>'+type+' '+vMoney(amt)+'</b> '+(type==='إيداع'?'في':'من')+' الخزينة؟<br>الرصيد بعد العملية: '+vMoney(after),{confirm:{label:'تأكيد',run:()=>{VA.pending=null;run()}},cancel:true})}
+function vExpense(t,amt,raw){
+ if(!can('cash'))return vSay(vDeny());
+ const map=[[/كهربا/,'كهرباء'],[/ايجار|إيجار|الايجار/,'إيجار المحل'],[/ميه|مياه|غاز|المياه/,'مياه وغاز'],[/رسوم|ترخيص|تراخيص|تشغيل|ضريبه|ضرايب/,'رسوم تشغيل وتراخيص'],[/نقل|شحن|توصيل|مواصلات/,'نقل وشحن'],[/صيانه|تصليح|اصلاح/,'صيانة'],[/خاص|شخصي|مسحوبات|البيت|بيت|عيال/,'مصاريف خاصة (مسحوبات المالك)']];
+ let cat='أخرى';for(const [r,c] of map)if(r.test(t)){cat=c;break}
+ const run=()=>{VA.pending=null;showPage('expenses');const f=el('f-expenses');if(!f)return vSay('تعذر فتح نموذج المصروفات.');const E=f.elements;
+  WARNED=null;E.type.value='مصروف';E.cat.value=cat;E.amount.value=amt;E.method.value='نقدي من الخزينة';E.notes.value=raw;
+  const n0=get(K.expenses).length,b0=cashBal();f.requestSubmit();
+  if(WARNED){return vSay('<b style="color:#b47b25">هذا المصروف ينزل الخزينة تحت الحد الأدنى.</b> هل تريد المتابعة؟',{confirm:{label:'تأكيد رغم التحذير',run:()=>{const g=el('f-expenses');g.elements.type.value='مصروف';g.elements.cat.value=cat;g.elements.amount.value=amt;g.elements.method.value='نقدي من الخزينة';g.elements.notes.value=raw;g.requestSubmit();vSay(get(K.expenses).length>n0?'تم تسجيل المصروف. رصيد الخزينة <b>'+vMoney(cashBal())+'</b>.':'لم يُسجَّل المصروف.')}}})}
+  vSay(get(K.expenses).length>n0?'تم تسجيل مصروف <b>'+esc(cat)+'</b> بمبلغ '+vMoney(amt)+'. رصيد الخزينة <b>'+vMoney(cashBal())+'</b>.':'لم يُسجَّل المصروف (راجع الرسالة بالأعلى).')};
+ VA.pending={run};vSay('تسجيل مصروف <b>'+esc(cat)+'</b> بمبلغ <b>'+vMoney(amt)+'</b> من الخزينة؟',{confirm:{label:'تأكيد',run},cancel:true})}
+function vSale(tk,t,opts){
+ if(!can('sell'))return vSay(vDeny());
+ const P=get(K.products);if(!P.length)return vSay('لا توجد أصناف في المخزون بعد.');
+ let disc='',dtype='amt';const dm=t.match(/(?:بخصم|خصم)\s*(\d+(?:\.\d+)?)\s*(%|ج|جنيه)?/);
+ if(dm){disc=dm[1];dtype=dm[2]==='%'?'pct':'amt'}
+ const kindDebt=/(^| )(اجل|بالاجل|دين|ع الحساب|علي الحساب)( |$)/.test(t);
+ let toks=tk.slice();
+ if(dm){const k=t.indexOf(dm[0]);const pre=t.slice(0,k).split(' ').filter(Boolean).length,len=dm[0].split(' ').length;toks=tk.filter((_,i)=>i<pre||i>=pre+len)}
+ const cf=vFindCustomer(toks);
+ if(cf.ambiguous&&!opts.cid)return vSay('أي عميل تقصد؟',{choices:cf.ambiguous.slice(0,5).map(c=>({label:c.name,run:()=>vRun(t+' '+vnorm(c.name),{silent:true})}))});
+ let cust=cf.c;
+ const rest=toks.filter((x,i)=>!cf.used.has(i));
+ const R=vItems(rest,P,opts.force);
+ if(R.problems.length){
+  const pr=R.problems[0];
+  if(pr.type==='ambiguous')return vSay('قصدك أي صنف من هذه؟',{choices:pr.cands.slice(0,6).map(p=>({label:pLabel(p),run:()=>{const f=Object.assign({},opts.force||{});f[pr.gi]=p.id;vRun(t,{silent:true,force:f})}}))});
+  return vSay('لم أجد صنفاً يطابق «'+esc(pr.text)+'». تأكد من اسم الصنف كما هو في المخزون.')}
+ if(!R.items.length)return vSay('لم أفهم الصنف أو الكمية. جرّب: «بيع 2 قميص أزرق لمحمد».');
+ const lines=[];const err=[];
+ R.items.forEach(it=>{const q=it.qty;if(!Number.isInteger(q)||q<=0)return err.push('الكمية غير صحيحة لـ '+pLabel(it.p));
+  const ex=lines.filter(l=>l.pid===it.p.id).reduce((a,l)=>a+l.qty,0);if(q+ex>(+it.p.qty||0))return err.push('المتوفر من '+pLabel(it.p)+' هو '+(+it.p.qty||0)+' فقط');
+  lines.push({pid:it.p.id,name:pLabel(it.p),qty:q,price:+it.p.price||0,cost:+it.p.cost||0})});
+ if(err.length)return vSay(err.map(esc).join('<br>'));
+ if(kindDebt&&!cust)return vSay('البيع الآجل يحتاج اسم عميل. قل مثلاً: «بيع قميص أجل لمحمد».');
+ if(disc!==''&&!can('discount')){disc='';}
+ const sv=[CART,SF];CART=lines;SF=Object.assign({},SF,{disc,dtype,c:cust?cust.id:'',kind:kindDebt?'آجل':'نقدي'});let T;try{T=cartTotals()}finally{CART=sv[0];SF=sv[1]}
+ if(Number.isNaN(T.disc))return vSay('الخصم غير صحيح.');
+ const sumH='<b>فاتورة بيع'+(cust?' لـ '+esc(cust.name):' نقدي')+(kindDebt?' (آجل)':'')+'</b><br>'+lines.map(l=>esc(l.name)+' × '+l.qty+' = '+vMoney(l.qty*l.price)).join('<br>')+(T.disc?'<br>الخصم: '+vMoney(T.disc):'')+(T.tax?'<br>الضريبة: '+vMoney(T.tax):'')+'<br><b>المطلوب: '+vMoney(T.total)+'</b>';
+ const run=(save)=>{VA.pending=null;CART=lines.map(l=>({...l}));SF.c=cust?cust.id:'';SF.kind=kindDebt?'آجل':'نقدي';SF.disc=disc;SF.dtype=dtype;SF.loyCid='';
+  showPage('sales');salesPage();
+  if(!save)return vSay('جهّزت الفاتورة في صفحة المبيعات. راجعها واضغط «حفظ الفاتورة».');
+  const n0=get(K.sales).length;el('savesale')&&el('savesale').click();
+  vSay(get(K.sales).length>n0?'تم حفظ الفاتورة بإجمالي <b>'+vMoney(T.total)+'</b>.':'لم تُحفظ الفاتورة (راجع الرسالة بالأعلى).')};
+ VA.pending={run:()=>run(true)};vSay(sumH,{confirm:{label:'حفظ الفاتورة',run:()=>run(true)},alt:{label:'مراجعة في المبيعات',run:()=>run(false)},cancel:true})}
+/* ---- stock count (جرد) ---- */
+function vCountInput(raw,t,tk,opts){
+ const C=VA.count;
+ if(/^(خلصنا|خلص|خلصت|انهاء|انهي|انتهينا|نهايه|النتيجه|نتيجه)( |$)/.test(t)||t==='تم')return vCountFinish();
+ if(/^(الغي|لغي|الغاء|وقف|بلاش)/.test(t)){VA.count=null;return vSay('تم إلغاء الجرد.')}
+ const P=get(K.products),nums=tk.filter(x=>/^\d+$/.test(x)),words=tk.filter(x=>!/^\d+$/.test(x)&&!V_STOP.has(x));
+ let m=vMatchProduct(words,nums,P);if(!m.p&&opts.force&&opts.force[0])m.p=P.find(x=>x.id===opts.force[0]);
+ if(!m.p){if(m.cands.length)return vSay('قصدك أي صنف؟',{choices:m.cands.slice(0,6).map(p=>({label:pLabel(p),run:()=>vRun(raw,{silent:true,force:{0:p.id}})}))});return vSay('لم أجد هذا الصنف. أعد اسمه كما في المخزون، أو قل «خلصنا» للإنهاء.')}
+ const sz=vnorm(m.p.size),qn=nums.filter(n=>n!==sz);
+ if(!qn.length)return vSay('كم عددت من '+esc(pLabel(m.p))+'؟ قل الاسم والكمية، مثل: «'+esc(m.p.name)+' 20».');
+ const q=parseFloat(qn[qn.length-1]);if(!Number.isInteger(q)||q<0)return vSay('الكمية غير صحيحة.');
+ if(!(m.p.id in C.items))C.order.push(m.p.id);C.items[m.p.id]=q;
+ const sys=+m.p.qty||0;vSay('✓ '+esc(pLabel(m.p))+': عددت <b>'+q+'</b> والنظام <b>'+sys+'</b>'+(q===sys?' (مطابق)':q>sys?' <b style="color:#2d8a5b">(زيادة '+(q-sys)+')</b>':' <b style="color:#e25b63">(عجز '+(sys-q)+')</b>')+'<br><small>تم جرد '+C.order.length+' من '+P.length+' صنف. قل «خلصنا» للنتيجة.</small>')}
+function vCountFinish(){
+ const C=VA.count,P=get(K.products);if(!C.order.length){VA.count=null;return vSay('لم يُجرد أي صنف. تم إغلاق الجرد.')}
+ const rows=C.order.map(id=>{const p=P.find(x=>x.id===id);return p?{p,sys:+p.qty||0,c:C.items[id]}:null}).filter(Boolean),diff=rows.filter(r=>r.c!==r.sys),unc=P.filter(p=>!(p.id in C.items));
+ const val=diff.reduce((a,r)=>a+(r.c-r.sys)*(+r.p.cost||0),0);
+ const h='<b>نتيجة الجرد ('+rows.length+' صنف)</b><br>'+(diff.length?diff.map(r=>esc(pLabel(r.p))+': نظام '+r.sys+' / فعلي '+r.c+' <b style="color:'+(r.c>r.sys?'#2d8a5b':'#e25b63')+'">('+(r.c>r.sys?'+':'')+(r.c-r.sys)+')</b>').join('<br>')+'<br>قيمة الفروق بالتكلفة: <b>'+vMoney(val)+'</b>':'كل الأصناف التي جردتها مطابقة للنظام ✓')+(unc.length?'<br><small>لم تُجرد '+unc.length+' صنف: '+unc.slice(0,5).map(p=>esc(pLabel(p))).join('، ')+(unc.length>5?' ...':'')+'</small>':'');
+ const apply=()=>{if(!can('stock'))return vSay(vDeny());const ps=get(K.products),log=get(K.adj,[]);const now=new Date().toLocaleString('ar-EG');
+  diff.forEach(r=>{const p=ps.find(x=>x.id===r.p.id);if(!p)return;log.unshift({id:uid(),d:iso(),date:now,pid:p.id,name:pLabel(p),before:r.sys,after:r.c,by:ME?ME.name:''});p.qty=r.c});
+  put(K.products,ps);put(K.adj,log);VA.count=null;render();vSay('تم تعديل كميات '+diff.length+' صنف حسب الجرد، وسُجّل التعديل.')};
+ vSay(h,diff.length?{confirm:{label:'اعتماد الجرد وتعديل الكميات',run:apply},alt:{label:'إغلاق بدون تعديل',run:()=>{VA.count=null;vSay('أُغلق الجرد بدون تعديل.')}}}:{alt:{label:'إغلاق الجرد',run:()=>{VA.count=null;vSay('أُغلق الجرد.')}}})}
+/* ---- UI ---- */
+function vRender(){
+ const box=el('vabody');if(!box)return;
+ box.innerHTML=VA.log.slice(-30).map((m,i,a)=>{const last=i===a.length-1;
+  let h='<div class="vm '+m.who+'">'+m.html+'</div>';
+  if(m.who==='bot'&&last){
+   if(m.choices)h+='<div class="vbtns">'+m.choices.map((c,j)=>'<button type="button" class="soft-btn" data-ch="'+j+'">'+esc(c.label)+'</button>').join('')+'</div>';
+   if(m.confirm||m.alt)h+='<div class="vbtns">'+(m.confirm?'<button type="button" class="action-btn" data-cf="1">'+esc(m.confirm.label)+'</button>':'')+(m.alt?'<button type="button" class="soft-btn" data-alt="1">'+esc(m.alt.label)+'</button>':'')+(m.cancel?'<button type="button" class="soft-btn" data-cn="1">إلغاء</button>':'')+'</div>'}
+  return h}).join('');
+ const last=VA.log[VA.log.length-1];
+ if(last&&last.who==='bot'){
+  box.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{VA.pending=null;last.choices[+b.dataset.ch].run()});
+  const cf=box.querySelector('[data-cf]');if(cf)cf.onclick=()=>{VA.pending=null;last.confirm.run()};
+  const al=box.querySelector('[data-alt]');if(al)al.onclick=()=>{VA.pending=null;last.alt.run()};
+  const cn=box.querySelector('[data-cn]');if(cn)cn.onclick=()=>{VA.pending=null;vSay('تم الإلغاء.')}}
+ box.scrollTop=box.scrollHeight}
+function vMic(on){const b=el('vamic');if(b)b.classList.toggle('on',on);const s=el('vastat');if(s)s.textContent=on?'أسمعك... تكلم الآن':'اضغط الميكروفون أو اكتب الأمر'}
+function vListen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return vSay('الميكروفون غير مدعوم في هذا المتصفح. اكتب الأمر في الخانة بالأسفل.');
+ if(VA.rec){try{VA.rec.stop()}catch{}VA.rec=null;return}
+ const r=new SR();r.lang='ar-EG';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;VA.rec=r;let fin=false;
+ r.onstart=()=>vMic(true);
+ r.onresult=e=>{let tx='';for(const x of e.results)tx+=x[0].transcript;el('vainp').value=tx;if(e.results[e.results.length-1].isFinal){fin=true;el('vainp').value='';vRun(tx)}};
+ r.onerror=e=>{fin=true;vMic(false);vSay(e.error==='not-allowed'||e.error==='service-not-allowed'?'اسمح للتطبيق باستخدام الميكروفون من إعدادات المتصفح ثم أعد المحاولة.':e.error==='network'?'التعرف على الصوت يحتاج اتصالاً بالإنترنت. يمكنك كتابة الأمر بدلاً من ذلك.':e.error==='no-speech'?'لم أسمع شيئاً. اضغط الميكروفون وتكلم.':'تعذر التعرف على الصوت. اكتب الأمر بدلاً من ذلك.')};
+ r.onend=()=>{vMic(false);VA.rec=null;const v=el('vainp');if(!fin&&v&&v.value.trim()){const tx=v.value;v.value='';vRun(tx)}};
+ try{r.start()}catch{VA.rec=null;vSay('تعذر تشغيل الميكروفون.')}}
+function vToggle(o){VA.open=o===undefined?!VA.open:o;const s=el('vasheet');if(!s)return;s.hidden=!VA.open;document.body.classList.toggle('va-open',VA.open);
+ if(VA.open){if(!VA.log.length)vSay('أهلاً! أنا مساعد روان ستور. اسألني أو أعطني أمراً بالصوت أو بالكتابة، مثل: «كام باقي من القميص الأزرق؟» أو «بيع 2 جينز لمحمد». قل «مساعدة» لقائمة الأوامر.');else vRender();setTimeout(()=>{const i=el('vainp');if(i&&!('ontouchstart' in window))i.focus()},50)}else if(VA.rec){try{VA.rec.stop()}catch{}}}
+function initVA(){
+ if(el('vafab'))return;
+ document.body.insertAdjacentHTML('beforeend','<button type="button" id="vafab" aria-label="المساعد" title="المساعد الذكي"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div id="vasheet" hidden><div class="vahead"><b>المساعد</b><button type="button" class="soft-btn" id="vaclose">إغلاق</button></div><div id="vabody"></div><div class="vabar"><small id="vastat">اضغط الميكروفون أو اكتب الأمر</small><form id="vaform"><button type="button" id="vamic" aria-label="تحدث"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="vainp" autocomplete="off" placeholder="اكتب أمرك هنا..."><button class="action-btn" type="submit">إرسال</button></form></div></div>');
+ el('vafab').onclick=()=>vToggle();el('vaclose').onclick=()=>vToggle(false);el('vamic').onclick=vListen;
+ el('vaform').onsubmit=e=>{e.preventDefault();const v=el('vainp'),tx=v.value.trim();if(!tx)return;v.value='';vRun(tx)};
+ if(!(window.SpeechRecognition||window.webkitSpeechRecognition))el('vamic').style.display='none'}
+
+function render(){gate();LY=loyaltyData();initVA();
  cashPage();salesPage();purchasesPage();collectionsPage();expensesPage();returnsPage();exchangePage();
  stockPage();
  simplePage('customers','العملاء','ملفات العملاء وبيانات التواصل وكشوف الحساب', 'customers',[inp('اسم العميل','name'),inp('رقم الهاتف','phone'),inp('العنوان','address')],['الاسم','الهاتف','العنوان','الرصيد المستحق لنا','الولاء'],x=>{const o=LY.map[x.id];return `<tr><td>${esc(x.name)}</td><td>${esc(x.phone)}</td><td>${esc(x.address)}</td><td>${money(custBal(x.id))}</td><td>${o?'<span class="tag">'+o.tier+'</span> '+o.points+' نقطة':''}</td></tr>`});
