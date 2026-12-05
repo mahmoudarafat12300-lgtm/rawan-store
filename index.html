@@ -803,7 +803,7 @@ function vPeriod(t){const today=new Date(),ws=weekStart(today);
  if(/شهر/.test(t)){const d=new Date(today.getFullYear(),today.getMonth(),1);return{a:iso(d),b:iso(today),label:'هذا الشهر'}}
  return{a:iso(today),b:iso(today),label:'اليوم'}}
 function vDeny(){return 'ليس لديك صلاحية لهذا الأمر.'}
-function vHelp(){return '<b>أقدر أساعدك في:</b><br>• <b>أسئلة:</b> «كام باقي من القميص الأزرق؟»، «بعنا كام النهاردة؟»، «الخزنة فيها كام؟»، «مين أفضل عملاء؟»، «ايه اللي قرب يخلص؟»، «مين عليه فلوس؟»<br>• <b>بيع:</b> «بيع قميصين أزرق لمحمد»، «بيع 3 جينز بخصم 10 في المية»<br>• <b>مصروف:</b> «سجل مصروف كهرباء 300»<br>• <b>الخزينة:</b> «حط 1000 في الخزنة»، «اسحب 500 من الخزنة»<br>• <b>جرد:</b> قل «ابدأ جرد» ثم «قميص أزرق 20» لكل صنف، وفي النهاية «خلصنا»'}
+function vHelp(){return '<b>أقدر أساعدك في:</b><br>• <b>أسئلة:</b> «كام باقي من القميص الأزرق؟»، «بعنا كام النهاردة؟»، «الخزنة فيها كام؟»، «مين أفضل عملاء؟»، «ايه اللي قرب يخلص؟»، «مين عليه فلوس؟»<br>• <b>بيع:</b> «بيع قميصين أزرق لمحمد»، «بيع 3 جينز بخصم 10 في المية»<br>• <b>مصروف:</b> «سجل مصروف كهرباء 300»<br>• <b>الخزينة:</b> «حط 1000 في الخزنة»، «اسحب 500 من الخزنة»<br>• <b>تنقل:</b> «افتح التقارير»، «افتح الخزينة»، «ضيف صنف»<br>• <b>جرد:</b> قل «ابدأ جرد» ثم «قميص أزرق 20» لكل صنف، وفي النهاية «خلصنا»'}
 function vStockLine(p){const SM=soldMap(),sd=Math.max(0,SM[p.id]||0),q=+p.qty||0;return esc(pLabel(p))+': المتبقي <b>'+q+'</b> (الوارد '+(q+sd)+'، المباع '+sd+')'}
 function vRun(raw,opts={}){
  const text=vnorm(numberize(raw).replace(/(^|\s)(?:في|ب|ف)\s*(?:ال)?(?:ميه|مية|مئه|مئة)(?=\s|$)/g,' % ').replace(/(\d)\s*بالميه/g,'$1 %'));
@@ -816,6 +816,16 @@ function vRun(raw,opts={}){
   if(/^(لا|الغي|لغي|الغاء|بلاش|لاء|وقف)/.test(t)){VA.pending=null;return vSay('تم الإلغاء.')}
  }
  if(/^(مساعده|ساعدني|اوامر|الاوامر|تعمل ايه|تقدر تعمل|ازاي|help)/.test(t)||/ايه اللي تقدر/.test(t))return vSay(vHelp());
+ /* navigation & add product */
+ if(!VA.count){
+  if(/(ضيف|اضيف|اضافه|اضف|سجل|افتح|فتح|عايز اضيف|عاوز اضيف)\s*(صنف|منتج|بضاعه|اصناف)/.test(t)||/^(صنف جديد|منتج جديد)/.test(t)){
+   if(!can('stock'))return vSay(vDeny());
+   showPage('stock');vToggle(false);const f=el('f-stock');if(f)setTimeout(()=>{f.scrollIntoView({behavior:'smooth',block:'start'});const i=f.querySelector('input');if(i)i.focus()},150);
+   return vSay('فتحت لك صفحة المخزون، املا بيانات الصنف من النموذج في أعلى الصفحة. (لو الصنف موجود هيتضاف على كميته.)')}
+  const NAV=[['home',/(الرئيسيه|الصفحه الرئيسيه|البدايه)/],['sales',/(المبيعات|البيع|فاتوره جديده|الكاشير)/],['returns',/(المرتجعات|مرتجع)/],['exchange',/(الاستبدال|استبدال)/],['stock',/(المخزون|الاصناف|المخزن|الجرد)/],['purchases',/(المشتريات|شراء)/],['customers',/(العملاء|الزباين|عملاء)/],['loyalty',/(الولاء|العروض|المكافات)/],['installments',/(الاقساط|قسط)/],['suppliers',/(الموردين|الموردون|مورد)/],['cash',/(الخزينه|الخزنه)/],['expenses',/(المصروفات|المصاريف)/],['staff',/(الموظفين|الموظفون)/],['reports',/(التقارير|تقارير|تقرير)/],['settings',/(الاعدادات|اعدادات)/]];
+  const nm=t.match(/^(?:ا)?(?:فتح|افتح|روح|روحني|وديني|اذهب|هات|اعرض|وريني|عرض)\s*(?:لي|لى|الي|الى|ل|علي|على)?\s*(?:صفحه\s*)?(.+)$/);
+  if(nm){const hit=NAV.find(x=>x[1].test(nm[1]));if(hit){if(!can(PAGE_PERM[hit[0]]))return vSay(vDeny());showPage(hit[0]);vToggle(false);return vSay('تمام، فتحت الصفحة.')}}
+ }
  /* stock count mode */
  if(VA.count)return vCountInput(raw,t,tk,opts);
  if(/(ابدا|ابتدي|بدايه|عايز اعمل|اعمل|ابدأ|نبدا|هنبدا|يلا)?\s*(ال)?جرد/.test(t)&&!/كام|كم/.test(t)){
