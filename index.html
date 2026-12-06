@@ -162,6 +162,8 @@ body.dark .palmenu{background:hsl(var(--h) calc(55% * var(--bs)) 12%)}.palmenu[h
 .loy-offer{border-radius:12px;padding:10px;background:hsl(var(--ha) 70% 50% / .12);font-size:12px;line-height:1.9}.loy-offer small{color:var(--muted)}
 .wbars{display:flex;gap:6px;align-items:flex-end;height:130px;margin:10px 0}.wbars>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:9px;text-align:center}.wbars small{font-size:9px;color:var(--muted)}.wbars i{display:block;width:100%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,hsl(var(--ha) 70% 55%),hsl(var(--ha) 70% 38%))}
 
+input[type=checkbox],input[type=radio]{appearance:auto;-webkit-appearance:checkbox;width:20px!important;height:20px!important;min-height:0!important;min-width:20px;padding:0!important;margin:0;flex:none;accent-color:var(--blue);border-radius:6px;cursor:pointer}input[type=radio]{-webkit-appearance:radio;border-radius:50%}.chk{justify-content:flex-start;cursor:pointer}
+#vafab{touch-action:none;user-select:none;-webkit-user-select:none;opacity:.94;transition:box-shadow .15s}#vafab.drag{opacity:1;box-shadow:0 14px 34px hsl(var(--ha) 70% 20% / .55);transition:none}
 #vafab{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:45;width:56px;height:56px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;cursor:pointer;background:linear-gradient(145deg,hsl(var(--ha) 70% 52%),hsl(var(--ha) 72% 34%));box-shadow:0 10px 26px hsl(var(--ha) 70% 25% / .45)}
 @media(min-width:761px){#vafab{bottom:24px}}
 body.va-open #vafab{display:none}
@@ -999,10 +1001,10 @@ function vSale(tk,t,opts){
  const sumH='<b>فاتورة بيع'+(cust?' لـ '+esc(cust.name):' نقدي')+(kindDebt?' (آجل)':'')+'</b><br>'+lines.map(l=>esc(l.name)+' × '+l.qty+' = '+vMoney(l.qty*l.price)).join('<br>')+(T.disc?'<br>الخصم: '+vMoney(T.disc):'')+(T.tax?'<br>الضريبة: '+vMoney(T.tax):'')+'<br><b>المطلوب: '+vMoney(T.total)+'</b>'+(dep>0?'<br>عربون مدفوع الآن: '+vMoney(dep)+'<br><b>المتبقي على العميل: '+vMoney(T.total-dep)+'</b>':'');
  const run=(save)=>{VA.pending=null;CART=lines.map(l=>({...l}));SF.c=cust?cust.id:'';SF.kind=kindDebt?'آجل':'نقدي';SF.disc=disc;SF.dtype=dtype;SF.loyCid='';SF.dep=dep>0?String(dep):'';
   showPage('sales');salesPage();
-  if(!save)return vSay('جهّزت الفاتورة في صفحة المبيعات. راجعها واضغط «حفظ الفاتورة».');
+  if(!save){vToggle(false);return vSay('جهّزت الفاتورة في صفحة المبيعات. راجعها واضغط «حفظ الفاتورة».')}
   const n0=get(K.sales).length;el('savesale')&&el('savesale').click();
   vSay(get(K.sales).length>n0?'تم حفظ الفاتورة بإجمالي <b>'+vMoney(T.total)+'</b>.':'لم تُحفظ الفاتورة (راجع الرسالة بالأعلى).')};
- VA.pending={run:()=>run(true)};vSay(sumH,{confirm:{label:'حفظ الفاتورة',run:()=>run(true)},alt:{label:'مراجعة في المبيعات',run:()=>run(false)},cancel:true})}
+ VA.pending={run:()=>run(false)};vSay(sumH,{confirm:{label:'فتح الفاتورة للمراجعة',run:()=>run(false)},cancel:true})}
 /* ---- add product / customer / supplier by command ---- */
 const VE={
  product:{perm:'stock',page:'stock',form:'f-stock',word:/^(صنف|اصناف|منتج|منتجات|بضاعه|موديل)$/,label:'صنف',
@@ -1072,8 +1074,8 @@ function vEntityShow(type,d){
   return vSay(h+'<div>ناقصني: <b>'+miss.map(k=>ask[k]||k).join('، ')+'</b>. قولها لي، مثلاً: «'+(type==='product'?'الكمية 10 والتكلفة 300 والبيع 500':'الاسم أحمد')+'».</div>',{alt:{label:'مراجعة في النموذج',run:()=>vEntityFill(type,d,false)},cancel:true})}
  VA.draft={type,d};
  const blocked=dup&&type!=='product';
- VA.pending=blocked?null:{run:()=>vEntityFill(type,d,true)};
- return vSay(h+'<div style="opacity:.8">تقدر تضيف بيانات أكتر قبل الحفظ، مثلاً: «'+(type==='product'?'اللون أسود والمقاس 42 والقسم رجالي':type==='customer'?'التليفون 0100... والعنوان ...':'الشركة ... والتليفون ...')+'».</div>',Object.assign({},blocked?{}:{confirm:{label:'حفظ ال'+spec.label,run:()=>vEntityFill(type,d,true)}},{alt:{label:'مراجعة في النموذج',run:()=>vEntityFill(type,d,false)},cancel:true}))}
+ VA.pending=blocked?null:{run:()=>vEntityFill(type,d,false)};
+ return vSay(h+'<div style="opacity:.8">تقدر تضيف بيانات أكتر قبل الحفظ، مثلاً: «'+(type==='product'?'اللون أسود والمقاس 42 والقسم رجالي':type==='customer'?'التليفون 0100... والعنوان ...':'الشركة ... والتليفون ...')+'».</div>',Object.assign({},blocked?{}:{confirm:{label:'فتح للمراجعة والحفظ',run:()=>vEntityFill(type,d,false)}},{alt:{label:'حفظ مباشر',run:()=>vEntityFill(type,d,true)},cancel:true}))}
 function vAddIntent(raw,t){
  if(!V_ADDV.test(' '+t+' ')||/(مصروف|خزنه|خزينه|فاتوره|تحصيل|سداد|جرد|سجل بيع|سجل بعت)/.test(t))return;const type=vEntityKind(t);if(!type)return;if(type!=='product'&&/(بيع|بعت)/.test(t))return;
  if(!can(VE[type].perm))return vSay(vDeny());
@@ -1208,10 +1210,21 @@ function vListen(){
  try{r.start()}catch{VA.rec=null;vSay('تعذر تشغيل الميكروفون.')}}
 function vToggle(o){VA.open=o===undefined?!VA.open:o;const s=el('vasheet');if(!s)return;s.hidden=!VA.open;document.body.classList.toggle('va-open',VA.open);
  if(VA.open){if(!VA.log.length)vSay('أهلاً! أنا مساعد روان ستور. اسألني أو أعطني أمراً بالصوت أو بالكتابة، مثل: «كام باقي من القميص الأزرق؟» أو «بيع 2 جينز لمحمد». قل «مساعدة» لقائمة الأوامر.');else vRender();setTimeout(()=>{const i=el('vainp');if(i&&!('ontouchstart' in window))i.focus()},50)}else if(VA.rec){try{VA.rec.stop()}catch{}}}
+function vFabDrag(){
+ const f=el('vafab');let st=null,moved=false;const KEY='rs_fab';
+ const clampY=y=>Math.max(70,Math.min(innerHeight-150,y));
+ const place=(x,y)=>{f.style.left=x+'px';f.style.top=y+'px';f.style.bottom='auto';f.style.right='auto'};
+ const snap=()=>{const r=f.getBoundingClientRect(),w=innerWidth,left=(r.left+r.width/2)<w/2,x=left?12:w-r.width-12,y=clampY(r.top);place(x,y);try{localStorage.setItem(KEY,JSON.stringify({l:left,y:Math.round(y/innerHeight*1000)/1000}))}catch(e){}};
+ try{const sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv){const w=innerWidth;place(sv.l?12:w-68,clampY(sv.y*innerHeight))}}catch(e){}
+ f.addEventListener('pointerdown',e=>{const r=f.getBoundingClientRect();st={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};moved=false;try{f.setPointerCapture(e.pointerId)}catch(_){}});
+ f.addEventListener('pointermove',e=>{if(!st)return;if(!moved&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<8)return;moved=true;f.classList.add('drag');place(Math.max(0,Math.min(innerWidth-f.offsetWidth,e.clientX-st.dx)),Math.max(0,Math.min(innerHeight-f.offsetHeight,e.clientY-st.dy)))});
+ const end=e=>{if(!st)return;const was=moved;st=null;f.classList.remove('drag');if(was)snap();else vToggle()};
+ f.addEventListener('pointerup',end);f.addEventListener('pointercancel',()=>{st=null;f.classList.remove('drag')});
+ addEventListener('resize',()=>{if(f.style.top)snap()})}
 function initVA(){
  if(el('vafab'))return;
  document.body.insertAdjacentHTML('beforeend','<button type="button" id="vafab" aria-label="المساعد" title="المساعد الذكي"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div id="vasheet" hidden><div class="vahead"><b>المساعد</b><button type="button" class="soft-btn" id="vaclose">إغلاق</button></div><div id="vabody"></div><div class="vabar"><small id="vastat">اضغط الميكروفون أو اكتب الأمر</small><form id="vaform"><button type="button" id="vamic" aria-label="تحدث"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="vainp" autocomplete="off" placeholder="اكتب أمرك هنا..."><button class="action-btn" type="submit">إرسال</button></form></div></div>');
- el('vafab').onclick=()=>vToggle();el('vaclose').onclick=()=>vToggle(false);el('vamic').onclick=vListen;
+ vFabDrag();el('vaclose').onclick=()=>vToggle(false);el('vamic').onclick=vListen;
  el('vaform').onsubmit=e=>{e.preventDefault();const v=el('vainp'),tx=v.value.trim();if(!tx)return;v.value='';vRun(tx)};
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))el('vamic').style.display='none'}
 
