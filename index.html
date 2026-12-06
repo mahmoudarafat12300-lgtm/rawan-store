@@ -98,6 +98,11 @@ body.dark .logbox{background:hsl(calc(var(--h) + -2) calc(59% * var(--bs)) 13%);
 html[data-th=gold]{--h:222;--bs:.95;--ha:43;--as:1.5;--al:-2%;--hr:-171deg}
 html[data-th=wine]{--h:346;--bs:.62;--ha:350;--as:1.15;--al:-1%;--hr:132deg}
 html[data-th=teal]{--h:190;--bs:.95;--ha:171;--as:1.05;--al:-9%;--hr:-24deg}
+html[data-th=purple]{--h:266;--bs:.7;--ha:270;--as:.85;--al:6%;--hr:60deg}
+html[data-th=beige]{--h:30;--bs:.3;--ha:22;--as:.5;--al:-10%;--hr:-100deg}
+html[data-th=bgold]{--h:40;--bs:.14;--ha:43;--as:1.5;--al:-2%;--hr:-171deg}
+html[data-th=rose]{--h:345;--bs:.95;--ha:345;--as:1.1;--al:0%;--hr:120deg}
+html[data-th=bgold] .nav.active,html[data-th=bgold] .nav.active .ico,html[data-th=bgold] .action-btn{color:#1d1600}
 html[data-th=gold] .nav.active,html[data-th=gold] .nav.active .ico,html[data-th=gold] .action-btn{color:#1d1600}
 body,button,input,select,textarea{font-family:Tajawal,"Segoe UI",Tahoma,Arial,sans-serif!important}
 body{background:radial-gradient(900px 420px at 90% -8%,hsl(var(--ha) 70% 88% / .55),transparent 70%),hsl(var(--h) calc(27% * var(--bs)) 96%)}
@@ -540,10 +545,10 @@ function applyPerms(){
  const act=document.querySelector('.page.active');if(act&&!can(PAGE_PERM[act.id]))showPage('home');
  const on=hasUsers()&&ME;el('meName').textContent=on?ME.name:'مدير النظام';el('meRole').textContent=on?ME.role:(hasUsers()?'—':'لم تُنشأ حسابات بعد');el('logoutBtn').hidden=!on;
 }
-const THEMES=[['blue','أزرق وفضي','linear-gradient(90deg,#2463a6,#c7d2df)'],['gold','كحلي وذهبي','linear-gradient(90deg,#0f2a55,#d4a22a)'],['wine','خمري','linear-gradient(90deg,#5a1428,#c0394f)'],['teal','فيروزي','linear-gradient(90deg,#0b4f5c,#1fb5a5)']];
+const THEMES=[['blue','أزرق وفضي','linear-gradient(90deg,#2463a6,#c7d2df)'],['gold','كحلي وذهبي','linear-gradient(90deg,#0f2a55,#d4a22a)'],['wine','خمري','linear-gradient(90deg,#5a1428,#c0394f)'],['teal','فيروزي','linear-gradient(90deg,#0b4f5c,#1fb5a5)'],['purple','بنفسجي','linear-gradient(90deg,#6b4bb5,#c9b8f0)'],['beige','بيج وبني','linear-gradient(90deg,#6a4a36,#e8dccb)'],['bgold','أسود وذهبي','linear-gradient(90deg,#0b0b0b,#e0b84c)'],['rose','وردي','linear-gradient(90deg,#b81d46,#f6c6d0)']];
 function palHTML(){const cur=document.documentElement.dataset.th||'blue';return THEMES.map(([k,n,g])=>`<button type="button" class="swatch${k===cur?' on':''}" data-th="${k}"><i style="background:${g}"></i>${n}</button>`).join('')}
 function bindPal(){document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{setPalette(b.dataset.th);const m=el('palMenu');if(m)m.hidden=true})}
-function setPalette(k){if(!THEMES.some(x=>x[0]===k))k='blue';document.documentElement.dataset.th=k;try{localStorage.setItem('rs_th',k)}catch{}const m=el('palMenu');if(m)m.innerHTML=palHTML();const g=el('swgrid');if(g)g.innerHTML=palHTML();bindPal()}
+function setPalette(k){if(!THEMES.some(x=>x[0]===k))k='blue';const prev=document.documentElement.dataset.th;document.documentElement.dataset.th=k;try{localStorage.setItem('rs_th',k)}catch{}if(k==='bgold'&&prev&&prev!=='bgold'&&el('themeBtn'))setTheme(true);const m=el('palMenu');if(m)m.innerHTML=palHTML();const g=el('swgrid');if(g)g.innerHTML=palHTML();bindPal()}
 function toggleMenu(f){const o=f===undefined?!document.body.classList.contains('menu-open'):f;document.body.classList.toggle('menu-open',o);const b=el('menuBtn');if(b)b.setAttribute('aria-expanded',o?'true':'false')}
 function initDrawer(){
  el('menuBtn').onclick=()=>toggleMenu();el('tabMenu').onclick=()=>toggleMenu();el('scrim').onclick=()=>toggleMenu(false);
