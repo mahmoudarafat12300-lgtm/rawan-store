@@ -905,6 +905,7 @@ function vRun(raw,opts={}){
  if(!text)return;
  if(!opts.silent)vUser(raw);
  const t=text,tk=t.split(' ');
+ VA.rawMap={};raw.split(/\s+/).forEach(w=>{const c=w.replace(/[،,؛;.!؟?]/g,'');if(c)VA.rawMap[vnorm(c)]=c});
  /* pending confirmation */
  if(VA.pending){
   if(/^(تمام|ايوه|اه|ايوا|اكد|تاكيد|نفذ|اوك|ok|ماشي|موافق|احفظ|سجل|اعمل)$/.test(t)||/^(تمام|ايوه|اكد|نفذ) /.test(t)){const pnd=VA.pending;VA.pending=null;return pnd.run()}
@@ -999,14 +1000,29 @@ function vSale(tk,t,opts){
  const dpm=t.match(/(?:عربون|مقدم|مقدما)\s*(?:ب|بمبلغ)?\s*(\d+(?:\.\d+)?)(?:\s*(?:ج|جنيه))?/)||t.match(/(\d+(?:\.\d+)?)\s*(?:ج|جنيه)?\s*(?:عربون|مقدم|مقدما)/);
  if(dpm){dep=parseFloat(dpm[1]);cut(dpm)}
  toks=tk.filter((_,i)=>!gone.has(i));
+ let newName=opts.newName||'';
+ const orig=(n,pre)=>{let r=VA.rawMap&&VA.rawMap[n]||n;if(pre&&/^(لل|ل)/.test(r)&&r.length>2)r=r.replace(/^لل?/,m=>m==='لل'?'ال':'');return r};
+ if(opts.drop){const dr=new Set(opts.drop);toks=toks.filter(x=>!dr.has(x))}
+ if(!newName){const ci=toks.findIndex(x=>/^(ل|لل)?(عميل|عميله|زبون|زبونه)$/.test(x));
+  if(ci>=0&&toks.slice(ci,ci+3).some(x=>/^(جديد|جديده|اسمه|اسمها|باسم)$/.test(x))){let j=ci+1;const sk=/^(جديد|جديده|اسمه|اسمها|باسم|اسم|ده|دي|هو)$/;while(j<toks.length&&sk.test(toks[j]))j++;const nm=[],st=j;while(j<toks.length&&nm.length<3&&!/^(\d|بخصم|خصم|اجل|بالاجل|دين|عربون|مقدم|مقدما|و|ب|ج|جنيه|%)/.test(toks[j])){nm.push(orig(toks[j]));j++}
+   if(nm.length){newName=nm.join(' ');toks=toks.filter((_,i)=>i<ci||i>=j)}}}
+ if(newName){const ex=get(K.customers).find(x=>nkey(x.name)===nkey(newName));if(ex){newName='';var exCust=ex}}
  const cf=vFindCustomer(toks);
+ if(typeof exCust!=='undefined'&&exCust)cf.c=exCust,cf.ambiguous=null;
  if(cf.ambiguous&&!opts.cid)return vSay('أي عميل تقصد؟',{choices:cf.ambiguous.slice(0,5).map(c=>({label:c.name,run:()=>vRun(t+' '+vnorm(c.name),{silent:true})}))});
- let cust=cf.c;
+ let cust=cf.c;if(newName)cust=null;
+ if(!cust&&!newName&&!opts.noAsk){const known=new Set();P.forEach(q=>[q.name,q.category,q.color,q.size].forEach(v=>String(v||'').split(' ').forEach(w=>known.add(vnorm(w)))));
+  const k=toks.findIndex((w,i)=>/^ل/.test(w)&&w.length>2&&!known.has(w)&&!known.has(w.replace(/^لل?/,m=>m==='لل'?'ال':''))&&!known.has(w.slice(1)));
+  if(k>=0){const ws=toks.slice(k,k+3).filter(w=>!/^(\d|بخصم|خصم|اجل|بالاجل|دين|عربون|مقدم|و$)/.test(w));const nm=ws.map((w,i)=>orig(w,i===0)).join(' ');
+   return vSay('«'+esc(nm)+'» مش موجود ضمن العملاء. أضيفه <b>عميل جديد</b> وأكمل الفاتورة؟',{choices:[{label:'نعم، أضف «'+nm+'» كعميل جديد',run:()=>vRun(t,{silent:true,newName:nm,drop:toks.slice(k,k+ws.length),force:opts.force})},{label:'لا، كمّل نقدي بدون عميل',run:()=>vRun(t,{silent:true,noAsk:true,force:opts.force})}]})}}
  const rest=toks.filter((x,i)=>!cf.used.has(i));
  const R=vItems(rest,P,opts.force);
  if(R.problems.length){
   const pr=R.problems[0];
   if(pr.type==='ambiguous')return vSay('قصدك أي صنف من هذه؟',{choices:pr.cands.slice(0,6).map(p=>({label:pLabel(p),run:()=>{const f=Object.assign({},opts.force||{});f[pr.gi]=p.id;vRun(t,{silent:true,force:f})}}))});
+  if(!cust&&!newName){const ws=pr.text.split(' '),k=ws.findIndex(w=>/^ل/.test(w)&&w.length>2);
+   if(k>=0){const nmw=ws.slice(k,k+3).map((w,i)=>orig(w,i===0));const nm=nmw.join(' ');
+    return vSay('لم أجد «'+esc(nm)+'» ضمن الأصناف ولا العملاء. هل «'+esc(nm)+'» <b>عميل جديد</b> تضيفه وتكمل الفاتورة؟',{choices:[{label:'نعم، أضف «'+nm+'» كعميل جديد',run:()=>vRun(t,{silent:true,newName:nm,drop:ws.slice(k),force:opts.force})},{label:'لا، اسم الصنف غلط',run:()=>vSay('قل اسم الصنف كما هو في المخزون، مثلاً: «بيع قميص أزرق لمحمد».')}]})}}
   return vSay('لم أجد صنفاً يطابق «'+esc(pr.text)+'». تأكد من اسم الصنف كما هو في المخزون.')}
  if(!R.items.length)return vSay('لم أفهم الصنف أو الكمية. جرّب: «بيع 2 قميص أزرق لمحمد».');
  const lines=[];const err=[];
@@ -1015,13 +1031,13 @@ function vSale(tk,t,opts){
   lines.push({pid:it.p.id,name:pLabel(it.p),qty:q,price:+it.p.price||0,cost:+it.p.cost||0})});
  if(err.length)return vSay(err.map(esc).join('<br>'));
  if(dep>0)kindDebt=true;
- if(kindDebt&&!cust)return vSay('البيع الآجل يحتاج اسم عميل. قل مثلاً: «بيع قميص أجل لمحمد».');
+ if(kindDebt&&!cust&&!newName)return vSay('البيع الآجل يحتاج اسم عميل. قل مثلاً: «بيع قميص أجل لمحمد».');
  if(disc!==''&&!can('discount')){disc='';}
  const sv=[CART,SF];CART=lines;SF=Object.assign({},SF,{disc,dtype,c:cust?cust.id:'',kind:kindDebt?'آجل':'نقدي'});let T;try{T=cartTotals()}finally{CART=sv[0];SF=sv[1]}
  if(Number.isNaN(T.disc))return vSay('الخصم غير صحيح.');
  if(dep>T.total)return vSay('العربون ('+vMoney(dep)+') أكبر من إجمالي الفاتورة ('+vMoney(T.total)+').');
- const sumH='<b>فاتورة بيع'+(cust?' لـ '+esc(cust.name):' نقدي')+(kindDebt?' (آجل)':'')+'</b><br>'+lines.map(l=>esc(l.name)+' × '+l.qty+' = '+vMoney(l.qty*l.price)).join('<br>')+(T.disc?'<br>الخصم: '+vMoney(T.disc):'')+(T.tax?'<br>الضريبة: '+vMoney(T.tax):'')+'<br><b>المطلوب: '+vMoney(T.total)+'</b>'+(dep>0?'<br>عربون مدفوع الآن: '+vMoney(dep)+'<br><b>المتبقي على العميل: '+vMoney(T.total-dep)+'</b>':'');
- const run=(save)=>{VA.pending=null;CART=lines.map(l=>({...l}));SF.c=cust?cust.id:'';SF.kind=kindDebt?'آجل':'نقدي';SF.disc=disc;SF.dtype=dtype;SF.loyCid='';SF.dep=dep>0?String(dep):'';
+ const sumH='<b>فاتورة بيع'+(cust?' لـ '+esc(cust.name):newName?' لـ '+esc(newName)+' <span style="color:#2d8a5b">(عميل جديد — هيتضاف تلقائياً)</span>':' نقدي')+(kindDebt?' (آجل)':'')+'</b><br>'+lines.map(l=>esc(l.name)+' × '+l.qty+' = '+vMoney(l.qty*l.price)).join('<br>')+(T.disc?'<br>الخصم: '+vMoney(T.disc):'')+(T.tax?'<br>الضريبة: '+vMoney(T.tax):'')+'<br><b>المطلوب: '+vMoney(T.total)+'</b>'+(dep>0?'<br>عربون مدفوع الآن: '+vMoney(dep)+'<br><b>المتبقي على العميل: '+vMoney(T.total-dep)+'</b>':'');
+ const run=(save)=>{VA.pending=null;let cu=cust;if(newName){if(!can('customers'))return vSay('ليس لديك صلاحية إضافة عملاء.');cu=ensureCust(newName);if(!cu)return vSay('تعذر إضافة العميل.')}CART=lines.map(l=>({...l}));SF.c=cu?cu.id:'';SF.kind=kindDebt?'آجل':'نقدي';SF.disc=disc;SF.dtype=dtype;SF.loyCid='';SF.dep=dep>0?String(dep):'';
   showPage('sales');salesPage();
   if(!save){vToggle(false);return vSay('جهّزت الفاتورة في صفحة المبيعات. راجعها واضغط «حفظ الفاتورة».')}
   const n0=get(K.sales).length;el('savesale')&&el('savesale').click();
@@ -1039,7 +1055,7 @@ const VE={
   F:[['name','الاسم'],['company','الشركة / النشاط'],['phone','الهاتف'],['address','العنوان'],['notes','ملاحظات']],req:['name'],num:[],phone:['phone'],
   M:{company:['شركه','نشاط','مصنع','ورشه','مجال','بيورد','يبيع'],phone:['تليفون','تلفون','موبايل','هاتف','رقم','نمره','واتس','واتساب','تليفونه','موبايله','رقمه'],address:['عنوان','عنوانه','ساكن','مقره','مكانه'],notes:['ملاحظه','ملاحظات','ملاحظاته','تفاصيل','ملحوظه']}}
 };
-const V_FILL=new Set(['هو','هي','ب','بـ','يكون','تكون','=',':','ال','في','بس','حوالي','تقريبا','علي','على']);
+const V_FILL=new Set(['جديد','جديده','اسمه','اسمها','باسم','هو','هي','ب','بـ','يكون','تكون','=',':','ال','في','بس','حوالي','تقريبا','علي','على']);
 const V_ADDV=/(^| )(ضيف|اضيف|ضيفلي|اضف|اضافه|سجل|سجلي|افتح|انشئ|زود|ادخل|دخل|اعمل|عايز اضيف|عاوز اضيف|اضافة)( |$)/;
 function vTokN(w){return vnorm(w).replace(/ /g,'')}
 function vMarkOf(spec,w,nx){const n=vTokN(w);if(!n)return null;const s1=n.replace(/^[بوفل]/,''),cands=[n,n.replace(/^ال/,''),s1,s1.replace(/^ال/,'')];
@@ -1090,6 +1106,7 @@ function vEntityShow(type,d){
  const rows=spec.F.map(([k,l])=>{const v=d[k];const need=spec.req.includes(k);return '<tr><td style="opacity:.7;padding:2px 0 2px 10px">'+l+'</td><td>'+(v===undefined||v===''?(need?'<b style="color:#e25b63">— ناقص</b>':'<span style="opacity:.4">—</span>'):'<b>'+esc(k==='cost'||k==='price'?money(v):v)+'</b>')+'</td></tr>'}).join('');
  let h='<b>إضافة '+spec.label+' جديد</b><table style="margin:6px 0">'+rows+'</table>';
  if(type==='product'&&d.cost>=0&&d.price>=0&&d.price<d.cost)h+='<div style="color:#b47b25">تنبيه: سعر البيع أقل من التكلفة.</div>';
+ if(type==='product'&&d.supplier&&!get(K.suppliers).some(x=>nkey(x.name)===nkey(d.supplier)))h+='<div style="color:#2d8a5b">المورد «'+esc(d.supplier)+'» جديد — هيتضاف تلقائياً في صفحة الموردين.</div>';
  if(dup)h+='<div>'+dup+'</div>';
  if(miss.length){VA.draft={type,d};VA.pending=null;
   const ask={name:'الاسم',qty:'الكمية',cost:'التكلفة',price:'سعر البيع'};
