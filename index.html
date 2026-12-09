@@ -285,7 +285,7 @@ function header(t,d){return `<div class="module-head"><div><h2>${t}</h2><p>${d}<
 function table(h,rows){return `<div class="data-table-wrap"><table class="data-table"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${h.length}" style="text-align:center;padding:22px;color:#91a0b1">لا توجد سجلات حتى الآن</td></tr>`}</tbody></table></div>`}
 function inp(label,name,type='text',opts){return `<div class="field"><label>${label}</label>${opts?`<select name="${name}">${opts.map(x=>`<option>${x}</option>`).join('')}</select>`:`<input name="${name}" type="${type}" ${type==='number'?'min="0" step="0.01"':''} ${['category','color','size','barcode','phone','address','notes','company'].includes(name)?'':'required'}>`}</div>`}
 function form(id,fields,btn='حفظ'){return `<form id="${id}"><div class="form-grid">${fields.join('')}</div><p><button class="action-btn">${btn}</button></p></form>`}
-const DEP_CATS=[['رأس مال إضافي من المالك','eq'],['سلفة للمحل','loan'],['قرض / تمويل من طرف خارجي','loan'],['رصيد افتتاحي','eq'],['تحويل من خزينة / بنك / محفظة','neu'],['استرداد / تحصيل مبلغ','neu'],['إيراد آخر (يدخل في الأرباح)','inc'],['أخرى','neu']];
+const DEP_CATS=[['رأس مال إضافي من المالك','eq'],['رصيد إضافي (من عمل آخر)','extra'],['سلفة للمحل','loan'],['قرض / تمويل من طرف خارجي','loan'],['رصيد افتتاحي','eq'],['تحويل من خزينة / بنك / محفظة','neu'],['استرداد / تحصيل مبلغ','neu'],['إيراد آخر (يدخل في الأرباح)','inc'],['أخرى','neu']];
 const WD_CATS=[['سحب أرباح (المالك)','own'],['سداد سلفة / قرض','repay'],['تحويل لخزينة / بنك / محفظة','own'],['أخرى','own']];
 function loansOut(){return r2(get(K.moves).reduce((a,m)=>a+(m.type==='إيداع'&&m.loan?+m.amt||0:0)-(m.type==='سحب'&&m.repay?+m.amt||0:0),0))}
 function addCash(type,amt,source,reason,cat){
@@ -297,22 +297,50 @@ function addCash(type,amt,source,reason,cat){
  else if(type==='سحب'){const C=cashHealth();if(amt>C.wd){toast('لا يمكن سحب أكثر من الأرباح المتاحة: '+money(C.wd)+' (الربح '+money(C.prof)+' − التزامات الموردين '+money(C.owed)+' − المسحوب سابقاً '+money(C.draws)+')');return}}
  if(type==='سحب'&&cashGuard(amt,'manual'))return;
  balance+=type==='إيداع'?amt:-amt;put(K.cash,balance);
- let a=get(K.moves);a.unshift({date:new Date().toLocaleString('ar-EG'),type,amt,source,reason,balance,cat:cat||'',own:type==='سحب'&&ck!=='repay',loan:type==='إيداع'&&ck==='loan',repay:type==='سحب'&&ck==='repay'});
- if(ck==='inc'){const l=get(K.expenses);l.unshift({id:uid(),d:iso(),date:new Date().toLocaleDateString('ar-EG'),type:'إيراد آخر',cat:'أخرى',amount:amt,method:'نقدي من الخزينة',notes:reason||'إيراد من الخزينة',private:false});put(K.expenses,l)}put(K.moves,a);render();toast('تم تسجيل الحركة وتحديث رصيد الخزينة في النموذج التجريبي');
+ const eid=ck==='inc'?uid():'';let a=get(K.moves);a.unshift({id:uid(),man:true,eid,date:new Date().toLocaleString('ar-EG'),type,amt,source,reason,balance,cat:cat||'',own:type==='سحب'&&ck!=='repay',loan:type==='إيداع'&&ck==='loan',repay:type==='سحب'&&ck==='repay'});
+ if(ck==='inc'){const l=get(K.expenses);l.unshift({id:eid,d:iso(),date:new Date().toLocaleDateString('ar-EG'),type:'إيراد آخر',cat:'أخرى',amount:amt,method:'نقدي من الخزينة',notes:reason||'إيراد من الخزينة',private:false});put(K.expenses,l)}put(K.moves,a);render();toast('تم تسجيل الحركة وتحديث رصيد الخزينة في النموذج التجريبي');
 }
+let CMEDIT=-1,CMDEL=-1;
+const AUTO_SRC=/^(راتب|مشتريات|سداد مورد|مرتجع|استبدال|جرد|مصروف|إيراد|مبيعات|عربون|تعديل فاتورة)/;
+function movEditable(m){return m.man||(m.man===undefined&&!AUTO_SRC.test(String(m.source||'')))}
+function movCK(type,cat){const CT=(type==='إيداع'?DEP_CATS:WD_CATS).find(c=>c[0]===cat);return{CT,ck:CT?CT[1]:(type==='سحب'?'own':'neu')}}
+function editMove(i,v){const a=get(K.moves),m=a[i];if(!m||!movEditable(m))return;const amt=+v.amt;if(!(amt>0))return toast('أدخل مبلغاً صحيحاً أكبر من صفر');
+ const {CT,ck}=movCK(m.type,v.cat),old=+m.amt||0,sg=m.type==='إيداع'?1:-1,delta=sg*(amt-old),newCash=r2(cashBal()+delta);
+ if(newCash<0)return toast('التعديل يجعل رصيد الخزينة سالباً');
+ if(m.type==='سحب'){if(ck==='repay'){const lo=r2(loansOut()+(m.repay?old:0));if(amt>lo)return toast('المتبقي من السلف والقروض '+money(lo)+' فقط')}
+  else{const C=cashHealth(),dr=C.draws-((m.own||m.own===undefined)?old:0),wd=Math.max(0,r2(Math.min(C.cash+old,C.prof-C.owed-C.loans-dr)));if(amt>wd)return toast('لا يمكن سحب أكثر من الأرباح المتاحة: '+money(wd))}}
+ else{const lo=r2(loansOut()-(m.loan?old:0)+(ck==='loan'?amt:0));if(lo<0)return toast('التعديل يجعل السلف والقروض بالسالب (يوجد سداد مسجل)')}
+ const src=CT?v.cat+(v.detail?' · '+v.detail:''):m.source;
+ let eid=m.eid||'';const ex=get(K.expenses);
+ if(ck==='inc'){if(eid&&ex.some(x=>x.id===eid)){ex.forEach(x=>{if(x.id===eid){x.amount=amt;x.notes=v.reason||x.notes}})}else{eid=uid();ex.unshift({id:eid,d:iso(),date:new Date().toLocaleDateString('ar-EG'),type:'إيراد آخر',cat:'أخرى',amount:amt,method:'نقدي من الخزينة',notes:v.reason||'إيراد من الخزينة',private:false})}put(K.expenses,ex)}
+ else if(eid){put(K.expenses,ex.filter(x=>x.id!==eid));eid=''}
+ for(let k=0;k<=i;k++)a[k].balance=r2((+a[k].balance||0)+delta);
+ Object.assign(m,{amt,cat:v.cat,source:src,reason:v.reason,eid,man:true,own:m.type==='سحب'&&ck!=='repay',loan:m.type==='إيداع'&&ck==='loan',repay:m.type==='سحب'&&ck==='repay',edited:new Date().toLocaleString('ar-EG')});
+ put(K.cash,newCash);put(K.moves,a);CMEDIT=-1;render();toast('تم تعديل الحركة وتصحيح رصيد الخزينة')}
+function delMove(i){const a=get(K.moves),m=a[i];if(!m||!movEditable(m))return;const old=+m.amt||0,sg=m.type==='إيداع'?1:-1,delta=-sg*old,newCash=r2(cashBal()+delta);
+ if(newCash<0)return toast('الحذف يجعل رصيد الخزينة سالباً');
+ if(m.loan&&r2(loansOut()-old)<0)return toast('لا يمكن حذف السلفة لوجود سداد مسجل عليها');
+ if(m.eid)put(K.expenses,get(K.expenses).filter(x=>x.id!==m.eid));
+ for(let k=0;k<i;k++)a[k].balance=r2((+a[k].balance||0)+delta);
+ a.splice(i,1);put(K.cash,newCash);put(K.moves,a);CMDEL=-1;CMEDIT=-1;render();toast('تم حذف الحركة وتصحيح رصيد الخزينة')}
 function capitalBox(){
  const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0),total=r2(C.cash+C.inv+cb-sb-C.loans);
  const bx=(l,v,n)=>`<div class="stat-box"><small>${l}</small><b>${money(v)}</b>${n?`<small style="margin-top:4px">${n}</small>`:''}</div>`;
  return `<div class="subhead">رأس المال والحد الأدنى للخزينة</div>${cashBanner()}<div class="stat-row">${bx('إجمالي رأس المال',total,'الخزينة + البضاعة + مستحق العملاء − مستحق الموردين − السلف والقروض')}${bx('قيمة البضاعة المتوفرة',C.inv,'المتبقي × التكلفة')}${bx('الحد الأدنى للخزينة',C.mn,C.pc+'٪ من قيمة البضاعة المتوفرة')}${bx('المتاح للسحب (من الأرباح فقط)',C.wd,'صافي الربح − التزامات الموردين − المسحوب سابقاً (ولا يتعدى الخزينة)')}</div><div class="note" style="margin-top:10px"><b>حساب المتاح للسحب:</b> صافي الربح ${money(C.prof)} − التزامات الموردين ${money(C.owed)}${C.loans?` − سلف وقروض مستحقة ${money(C.loans)}`:''} − المسحوب سابقاً ${money(C.draws)} = <b>${money(C.prof-C.owed-C.loans-C.draws)}</b>${C.prof-C.owed-C.loans-C.draws>C.cash?' (محدود برصيد الخزينة)':''}. لا يمكن سحب أكثر من الأرباح حتى لا يُمس رأس المال.</div>`}
+function cmEditBox(moves){const m=moves[CMEDIT];if(!m)return'';const L=m.type==='إيداع'?DEP_CATS:WD_CATS,det=String(m.source||'').startsWith(m.cat+' · ')?String(m.source).slice(m.cat.length+3):(m.cat?'':String(m.source||''));
+ return `<div class="note" style="border-color:#d99a37"><b>تعديل ${m.type} بتاريخ ${esc(m.date)}</b><form id="cmform"><div class="form-grid">${fld('المبلغ','<input name="amt" type="number" min="0.01" step="0.01" required value="'+(+m.amt)+'">')}${fld('التصنيف','<select name="cat">'+L.map(c=>'<option'+(c[0]===m.cat?' selected':'')+'>'+c[0]+'</option>').join('')+'</select>')}${fld('تفاصيل المصدر / الوجهة','<input name="detail" value="'+esc(det)+'">')}${fld('البيان','<input name="reason" value="'+esc(m.reason||'')+'">')}</div><p><button class="action-btn">حفظ التعديل</button> <button type="button" class="soft-btn" id="cmcancel">إلغاء</button></p></form></div>`}
 function cashPage(){
  let moves=get(K.moves),bal=+get(K.cash,0);
  document.getElementById('cash-content').innerHTML=`<div class="module">${header('الخزينة والمركز المالي','إدارة رصيد النقدية والإيداعات والسحوبات وسجل الحركة')}
- <div class="stat-row"><div class="stat-box"><small>الرصيد الحالي</small><b>${money(bal)}</b></div><div class="stat-box"><small>إجمالي الإيداعات</small><b>${money(moves.filter(x=>x.type==='إيداع').reduce((s,x)=>s+x.amt,0))}</b></div><div class="stat-box"><small>إجمالي السحوبات</small><b>${money(moves.filter(x=>x.type==='سحب').reduce((s,x)=>s+x.amt,0))}</b></div></div>
+ <div class="stat-row"><div class="stat-box"><small>الرصيد الحالي</small><b>${money(bal)}</b></div><div class="stat-box"><small>إجمالي الإيداعات</small><b>${money(moves.filter(x=>x.type==='إيداع').reduce((s,x)=>s+x.amt,0))}</b></div><div class="stat-box"><small>${'رصيد إضافي (من عمل آخر)'}</small><b>${money(moves.filter(x=>x.type==='إيداع'&&x.cat==='رصيد إضافي (من عمل آخر)').reduce((s,x)=>s+x.amt,0))}</b><small style="margin-top:4px">بند مستقل، لا يدخل في أرباح المتجر</small></div><div class="stat-box"><small>إجمالي السحوبات</small><b>${money(moves.filter(x=>x.type==='سحب').reduce((s,x)=>s+x.amt,0))}</b></div></div>
  ${capitalBox()}
  <div class="subhead">إضافة رصيد للخزينة / تسجيل سحب</div>${form('cashform',[inp('نوع الحركة','type','text',['إيداع','سحب']),fld('التصنيف','<select name="cat"></select>'),inp('المبلغ بالجنيه','amt','number'),fld('تفاصيل المصدر / الوجهة (اختياري)','<input name="source">'),inp('سبب الحركة أو البيان','reason')],'تسجيل الحركة')}
  <div class="note"><b>ملاحظة محاسبية:</b> الإيداع ليس ربحاً تلقائياً. حدّد مصدره مثل رأس مال المالك أو رصيد افتتاحي أو تحويل من خزينة أخرى أو تحصيل عميل. التحصيل لا يُسجل كمبيعات جديدة مرة ثانية.</div>
- <h3>سجل حركة الخزينة</h3>${table(['التاريخ','الحركة','المصدر / الوجهة','البيان','المبلغ','الرصيد بعد الحركة'],moves.map(x=>`<tr><td>${esc(x.date)}</td><td>${x.type}</td><td>${esc(x.source)}</td><td>${esc(x.reason)}</td><td>${money(x.amt)}</td><td>${money(x.balance)}</td></tr>`))}</div>`;
- {const F=document.getElementById('cashform'),fc=()=>{const L=F.elements.type.value==='إيداع'?DEP_CATS:WD_CATS;F.elements.cat.innerHTML=L.map(c=>'<option>'+c[0]+'</option>').join('')};fc();F.elements.type.onchange=fc;
+ <h3>سجل حركة الخزينة</h3>${cmEditBox(moves)}${table(['التاريخ','الحركة','المصدر / الوجهة','البيان','المبلغ','الرصيد بعد الحركة',''],moves.map((x,i)=>`<tr><td>${esc(x.date)}${x.edited?'<br><small>(معدّلة)</small>':''}</td><td>${x.type}</td><td>${esc(x.source)}</td><td>${esc(x.reason)}</td><td>${money(x.amt)}</td><td>${money(x.balance)}</td><td>${movEditable(x)?`<button class="soft-btn" data-me="${i}">تعديل</button> <button class="soft-btn" data-md="${i}">${CMDEL===i?'تأكيد الحذف':'حذف'}</button>`:''}</td></tr>`))}</div>`;
+ {const CC=document.getElementById('cash-content');CC.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{CMEDIT=+b.dataset.me;CMDEL=-1;cashPage();const f=document.getElementById('cmform');if(f)f.scrollIntoView({behavior:'smooth'})});
+ CC.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{const i=+b.dataset.md;if(CMDEL===i)delMove(i);else{CMDEL=i;cashPage()}});
+ const cf=document.getElementById('cmform');if(cf){cf.onsubmit=e=>{e.preventDefault();const E=cf.elements;editMove(CMEDIT,{amt:E.amt.value,cat:E.cat.value,detail:E.detail.value.trim(),reason:E.reason.value})};document.getElementById('cmcancel').onclick=()=>{CMEDIT=-1;cashPage()}}
+ const F=document.getElementById('cashform'),fc=()=>{const L=F.elements.type.value==='إيداع'?DEP_CATS:WD_CATS;F.elements.cat.innerHTML=L.map(c=>'<option>'+c[0]+'</option>').join('')};fc();F.elements.type.onchange=fc;
  F.onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);addCash(f.get('type'),f.get('amt'),f.get('source'),f.get('reason'),f.get('cat'))}}
 }
 function soldMap(){const m={},add=(id,n)=>{if(id)m[id]=(m[id]||0)+n};
@@ -1005,7 +1033,7 @@ function vRun(raw,opts={}){
  const amtM=t.match(/(\d+(?:\.\d+)?)/),amt=amtM?parseFloat(amtM[1]):0;
  const hasT=/(خزنه|خزينه)/.test(t);
  if((hasT&&/(اسحب|سحب|خد|خذ|اطلع|طلع|شيل|نزل)/.test(t)||/^(اسحب|سحب) /.test(t))&&amt>0)return vCashMove('سحب',amt,raw);
- if(((hasT||/(سلف|رصيد اضاف|رصيد زياد|رأس ?مال|راس ?مال|قرض|تمويل)/.test(t))&&/(حط|حطيت|ضيف|اضف|زود|ايداع|ودع|دخل|حطلي)/.test(t)||/^ايداع/.test(t))&&amt>0)return vCashMove('إيداع',amt,raw);
+ if(((hasT||/(سلف|رصيد اضاف|رصيد زياد|رأس ?مال|راس ?مال|قرض|تمويل|شغل تان|شغل اخر|عمل اخر|دخل اضاف|دخل اخر)/.test(t))&&/(حط|حطيت|ضيف|اضف|زود|ايداع|ودع|دخل|حطلي)/.test(t)||/^ايداع/.test(t))&&amt>0)return vCashMove('إيداع',amt,raw);
  if(/(مصروف|مصاريف|دفعت|صرفت|دفع|صرف)/.test(t)&&amt>0)return vExpense(t,amt,raw);
  /* ---- sale ---- */
  if(/(^| )(بيع|بع|بعت|ابيع|بيعلي|فاتوره|خرج|حسب)( |$)/.test(t))return vSale(tk,t,opts);
@@ -1019,7 +1047,7 @@ function vRun(raw,opts={}){
  }
  vSay('ما فهمت قصدك. جرّب مثلاً: «كام باقي من القميص الأزرق؟» أو «بيع قميصين لمحمد»، أو قل «مساعدة» لقائمة الأوامر.')}
 function vCashCat(type,t){t=vnorm(t);
- if(type==='إيداع'){if(/سلف/.test(t))return'سلفة للمحل';if(/قرض|تمويل/.test(t))return'قرض / تمويل من طرف خارجي';if(/رأس ?مال|راس ?مال|رصيد اضاف|رصيد زياد/.test(t))return'رأس مال إضافي من المالك';if(/افتتاح/.test(t))return'رصيد افتتاحي';if(/تحويل/.test(t))return'تحويل من خزينة / بنك / محفظة';if(/استرداد|رجع|تحصيل/.test(t))return'استرداد / تحصيل مبلغ';if(/ايراد/.test(t))return'إيراد آخر (يدخل في الأرباح)';return'أخرى'}
+ if(type==='إيداع'){if(/سلف/.test(t))return'سلفة للمحل';if(/قرض|تمويل/.test(t))return'قرض / تمويل من طرف خارجي';if(/رصيد اضاف|رصيد زياد|عمل اخر|شغل تاني|شغل تانى|شغل اخر|دخل اضافي|دخل اخر/.test(t))return'رصيد إضافي (من عمل آخر)';if(/رأس ?مال|راس ?مال/.test(t))return'رأس مال إضافي من المالك';if(/افتتاح/.test(t))return'رصيد افتتاحي';if(/تحويل/.test(t))return'تحويل من خزينة / بنك / محفظة';if(/استرداد|رجع|تحصيل/.test(t))return'استرداد / تحصيل مبلغ';if(/ايراد/.test(t))return'إيراد آخر (يدخل في الأرباح)';return'أخرى'}
  if(/سداد.*(سلف|قرض)|(سلف|قرض)/.test(t))return'سداد سلفة / قرض';if(/تحويل/.test(t))return'تحويل لخزينة / بنك / محفظة';if(/ارباح|ربح|شخصي|لنفسي/.test(t))return'سحب أرباح (المالك)';return'سحب أرباح (المالك)'}
 function vCashMove(type,amt,raw){const cat=vCashCat(type,raw);
  if(!can('cash'))return vSay(vDeny());
