@@ -302,20 +302,22 @@ function addCash(type,amt,source,reason,cat){
 }
 let CMEDIT=-1,CMDEL=-1;
 const AUTO_SRC=/^(راتب|مشتريات|سداد مورد|مرتجع|استبدال|جرد|مصروف|إيراد|مبيعات|عربون|تعديل فاتورة)/;
-function movEditable(m){return m.man||(m.man===undefined&&!AUTO_SRC.test(String(m.source||'')))}
+function movEditable(m){return !!m}
+function movAuto(m){return !m.man&&m.man===undefined&&AUTO_SRC.test(String(m.source||''))}
 function movCK(type,cat){const CT=(type==='إيداع'?DEP_CATS:WD_CATS).find(c=>c[0]===cat);return{CT,ck:CT?CT[1]:(type==='سحب'?'own':'neu')}}
 function editMove(i,v){const a=get(K.moves),m=a[i];if(!m||!movEditable(m))return;const amt=+v.amt;if(!(amt>0))return toast('أدخل مبلغاً صحيحاً أكبر من صفر');
- const {CT,ck}=movCK(m.type,v.cat),old=+m.amt||0,sg=m.type==='إيداع'?1:-1,delta=sg*(amt-old),newCash=r2(cashBal()+delta);
+ const au=movAuto(m),{CT,ck}=au?{CT:null,ck:'auto'}:movCK(m.type,v.cat),old=+m.amt||0,sg=m.type==='إيداع'?1:-1,delta=sg*(amt-old),newCash=r2(cashBal()+delta);
  if(newCash<0)return toast('التعديل يجعل رصيد الخزينة سالباً');
- if(m.type==='سحب'){if(ck==='repay'){const lo=r2(loansOut()+(m.repay?old:0));if(amt>lo)return toast('المتبقي من السلف والقروض '+money(lo)+' فقط')}
+ if(au){}
+ else if(m.type==='سحب'){if(ck==='repay'){const lo=r2(loansOut()+(m.repay?old:0));if(amt>lo)return toast('المتبقي من السلف والقروض '+money(lo)+' فقط')}
   else{const C=cashHealth(),dr=C.draws-((m.own||m.own===undefined)?old:0),wd=Math.max(0,r2(Math.min(C.cash+old,C.prof-C.owed-C.loans-dr)));if(amt>wd)return toast('لا يمكن سحب أكثر من الأرباح المتاحة: '+money(wd))}}
  else{const lo=r2(loansOut()-(m.loan?old:0)+(ck==='loan'?amt:0));if(lo<0)return toast('التعديل يجعل السلف والقروض بالسالب (يوجد سداد مسجل)')}
- const src=CT?v.cat+(v.detail?' · '+v.detail:''):m.source;
+ const src=au?(v.detail||m.source):CT?v.cat+(v.detail?' · '+v.detail:''):m.source;
  let eid=m.eid||'';const ex=get(K.expenses);
- if(ck==='inc'){if(eid&&ex.some(x=>x.id===eid)){ex.forEach(x=>{if(x.id===eid){x.amount=amt;x.notes=v.reason||x.notes}})}else{eid=uid();ex.unshift({id:eid,d:iso(),date:new Date().toLocaleDateString('ar-EG'),type:'إيراد آخر',cat:'أخرى',amount:amt,method:'نقدي من الخزينة',notes:v.reason||'إيراد من الخزينة',private:false})}put(K.expenses,ex)}
+ if(au){}else if(ck==='inc'){if(eid&&ex.some(x=>x.id===eid)){ex.forEach(x=>{if(x.id===eid){x.amount=amt;x.notes=v.reason||x.notes}})}else{eid=uid();ex.unshift({id:eid,d:iso(),date:new Date().toLocaleDateString('ar-EG'),type:'إيراد آخر',cat:'أخرى',amount:amt,method:'نقدي من الخزينة',notes:v.reason||'إيراد من الخزينة',private:false})}put(K.expenses,ex)}
  else if(eid){put(K.expenses,ex.filter(x=>x.id!==eid));eid=''}
  for(let k=0;k<=i;k++)a[k].balance=r2((+a[k].balance||0)+delta);
- Object.assign(m,{amt,cat:v.cat,source:src,reason:v.reason,eid,man:true,own:m.type==='سحب'&&ck!=='repay',loan:m.type==='إيداع'&&ck==='loan',repay:m.type==='سحب'&&ck==='repay',edited:new Date().toLocaleString('ar-EG')});
+ Object.assign(m,au?{amt,source:src,reason:v.reason,edited:new Date().toLocaleString('ar-EG')}:{amt,cat:v.cat,source:src,reason:v.reason,eid,man:true,own:m.type==='سحب'&&ck!=='repay',loan:m.type==='إيداع'&&ck==='loan',repay:m.type==='سحب'&&ck==='repay',edited:new Date().toLocaleString('ar-EG')});
  put(K.cash,newCash);put(K.moves,a);CMEDIT=-1;render();toast('تم تعديل الحركة وتصحيح رصيد الخزينة')}
 function delMove(i){const a=get(K.moves),m=a[i];if(!m||!movEditable(m))return;const old=+m.amt||0,sg=m.type==='إيداع'?1:-1,delta=-sg*old,newCash=r2(cashBal()+delta);
  if(newCash<0)return toast('الحذف يجعل رصيد الخزينة سالباً');
@@ -327,8 +329,8 @@ function capitalBox(){
  const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0),total=r2(C.cash+C.inv+cb-sb-C.loans);
  const bx=(l,v,n)=>`<div class="stat-box"><small>${l}</small><b>${money(v)}</b>${n?`<small style="margin-top:4px">${n}</small>`:''}</div>`;
  return `<div class="subhead">رأس المال والحد الأدنى للخزينة</div>${cashBanner()}<div class="stat-row">${bx('إجمالي رأس المال',total,'الخزينة + البضاعة + مستحق العملاء − مستحق الموردين − السلف والقروض')}${bx('قيمة البضاعة المتوفرة',C.inv,'المتبقي × التكلفة')}${bx('الحد الأدنى للخزينة',C.mn,C.pc+'٪ من قيمة البضاعة المتوفرة')}${bx('المتاح للسحب (من الأرباح فقط)',C.wd,'صافي الربح − التزامات الموردين − المسحوب سابقاً (ولا يتعدى الخزينة)')}</div><div class="note" style="margin-top:10px"><b>حساب المتاح للسحب:</b> صافي الربح ${money(C.prof)} − التزامات الموردين ${money(C.owed)}${C.loans?` − سلف وقروض مستحقة ${money(C.loans)}`:''} − المسحوب سابقاً ${money(C.draws)} = <b>${money(C.prof-C.owed-C.loans-C.draws)}</b>${C.prof-C.owed-C.loans-C.draws>C.cash?' (محدود برصيد الخزينة)':''}. لا يمكن سحب أكثر من الأرباح حتى لا يُمس رأس المال.</div>`}
-function cmEditBox(moves){const m=moves[CMEDIT];if(!m)return'';const L=m.type==='إيداع'?DEP_CATS:WD_CATS,det=String(m.source||'').startsWith(m.cat+' · ')?String(m.source).slice(m.cat.length+3):(m.cat?'':String(m.source||''));
- return `<div class="note" style="border-color:#d99a37"><b>تعديل ${m.type} بتاريخ ${esc(m.date)}</b><form id="cmform"><div class="form-grid">${fld('المبلغ','<input name="amt" type="number" min="0.01" step="0.01" required value="'+(+m.amt)+'">')}${fld('التصنيف','<select name="cat">'+L.map(c=>'<option'+(c[0]===m.cat?' selected':'')+'>'+c[0]+'</option>').join('')+'</select>')}${fld('تفاصيل المصدر / الوجهة','<input name="detail" value="'+esc(det)+'">')}${fld('البيان','<input name="reason" value="'+esc(m.reason||'')+'">')}</div><p><button class="action-btn">حفظ التعديل</button> <button type="button" class="soft-btn" id="cmcancel">إلغاء</button></p></form></div>`}
+function cmEditBox(moves){const m=moves[CMEDIT];if(!m)return'';const au=movAuto(m);const L=m.type==='إيداع'?DEP_CATS:WD_CATS,det=String(m.source||'').startsWith(m.cat+' · ')?String(m.source).slice(m.cat.length+3):(m.cat?'':String(m.source||''));
+ return `<div class="note" style="border-color:#d99a37"><b>تعديل ${m.type} بتاريخ ${esc(m.date)}</b>${au?'<br><small>هذه حركة ناتجة عن عملية في صفحة أخرى (مصروف / مشتريات / سداد...). التعديل هنا يصحّح رصيد الخزينة وسجل الحركة فقط ولا يغيّر العملية الأصلية، فعدّلها هناك أيضاً لو لزم.</small>':''}<form id="cmform"><div class="form-grid">${fld('المبلغ','<input name="amt" type="number" min="0.01" step="0.01" required value="'+(+m.amt)+'">')}${au?'':fld('التصنيف','<select name="cat">'+L.map(c=>'<option'+(c[0]===m.cat?' selected':'')+'>'+c[0]+'</option>').join('')+'</select>')}${fld('المصدر / الوجهة','<input name="detail" value="'+esc(au?(m.source||''):det)+'">')}${fld('البيان','<input name="reason" value="'+esc(m.reason||'')+'">')}</div><p><button class="action-btn">حفظ التعديل</button> <button type="button" class="soft-btn" id="cmcancel">إلغاء</button></p></form></div>`}
 function cashPage(){
  let moves=get(K.moves),bal=+get(K.cash,0);
  document.getElementById('cash-content').innerHTML=`<div class="module">${header('الخزينة والمركز المالي','إدارة رصيد النقدية والإيداعات والسحوبات وسجل الحركة')}
@@ -339,7 +341,7 @@ function cashPage(){
  <h3>سجل حركة الخزينة</h3>${cmEditBox(moves)}${table(['التاريخ','الحركة','المصدر / الوجهة','البيان','المبلغ','الرصيد بعد الحركة',''],moves.map((x,i)=>`<tr><td>${esc(x.date)}${x.edited?'<br><small>(معدّلة)</small>':''}</td><td>${x.type}</td><td>${esc(x.source)}</td><td>${esc(x.reason)}</td><td>${money(x.amt)}</td><td>${money(x.balance)}</td><td>${movEditable(x)?`<button class="soft-btn" data-me="${i}">تعديل</button> <button class="soft-btn" data-md="${i}">${CMDEL===i?'تأكيد الحذف':'حذف'}</button>`:''}</td></tr>`))}</div>`;
  {const CC=document.getElementById('cash-content');CC.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{CMEDIT=+b.dataset.me;CMDEL=-1;cashPage();const f=document.getElementById('cmform');if(f)f.scrollIntoView({behavior:'smooth'})});
  CC.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{const i=+b.dataset.md;if(CMDEL===i)delMove(i);else{CMDEL=i;cashPage()}});
- const cf=document.getElementById('cmform');if(cf){cf.onsubmit=e=>{e.preventDefault();const E=cf.elements;editMove(CMEDIT,{amt:E.amt.value,cat:E.cat.value,detail:E.detail.value.trim(),reason:E.reason.value})};document.getElementById('cmcancel').onclick=()=>{CMEDIT=-1;cashPage()}}
+ const cf=document.getElementById('cmform');if(cf){cf.onsubmit=e=>{e.preventDefault();const E=cf.elements;editMove(CMEDIT,{amt:E.amt.value,cat:E.cat?E.cat.value:'',detail:E.detail.value.trim(),reason:E.reason.value})};document.getElementById('cmcancel').onclick=()=>{CMEDIT=-1;cashPage()}}
  const F=document.getElementById('cashform'),fc=()=>{const L=F.elements.type.value==='إيداع'?DEP_CATS:WD_CATS;F.elements.cat.innerHTML=L.map(c=>'<option>'+c[0]+'</option>').join('')};fc();F.elements.type.onchange=fc;
  F.onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);addCash(f.get('type'),f.get('amt'),f.get('source'),f.get('reason'),f.get('cat'))}}
 }
