@@ -288,14 +288,15 @@ function form(id,fields,btn='حفظ'){return `<form id="${id}"><div class="form-
 function addCash(type,amt,source,reason){
  amt=+amt;let balance=+(get(K.cash,0));if(!amt||amt<0)return toast('أدخل مبلغاً صحيحاً أكبر من صفر');
  if(type==='سحب'&&amt>balance)return toast('رصيد الخزينة غير كافٍ');
+ if(type==='سحب'){const C=cashHealth();if(amt>C.wd){toast('لا يمكن سحب أكثر من الأرباح المتاحة: '+money(C.wd)+' (الربح '+money(C.prof)+' − التزامات الموردين '+money(C.owed)+' − المسحوب سابقاً '+money(C.draws)+')');return}}
  if(type==='سحب'&&cashGuard(amt,'manual'))return;
  balance+=type==='إيداع'?amt:-amt;put(K.cash,balance);
- let a=get(K.moves);a.unshift({date:new Date().toLocaleString('ar-EG'),type,amt,source,reason,balance});put(K.moves,a);render();toast('تم تسجيل الحركة وتحديث رصيد الخزينة في النموذج التجريبي');
+ let a=get(K.moves);a.unshift({date:new Date().toLocaleString('ar-EG'),type,amt,source,reason,balance,own:type==='سحب'});put(K.moves,a);render();toast('تم تسجيل الحركة وتحديث رصيد الخزينة في النموذج التجريبي');
 }
 function capitalBox(){
  const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0),total=r2(C.cash+C.inv+cb-sb);
  const bx=(l,v,n)=>`<div class="stat-box"><small>${l}</small><b>${money(v)}</b>${n?`<small style="margin-top:4px">${n}</small>`:''}</div>`;
- return `<div class="subhead">رأس المال والحد الأدنى للخزينة</div>${cashBanner()}<div class="stat-row">${bx('إجمالي رأس المال',total,'الخزينة + البضاعة + مستحق العملاء − مستحق الموردين')}${bx('قيمة البضاعة المتوفرة',C.inv,'المتبقي × التكلفة')}${bx('الحد الأدنى للخزينة',C.mn,C.pc+'٪ من قيمة البضاعة المتوفرة')}${bx('المتاح للسحب بأمان',C.safe,'الخزينة − الحد الأدنى')}</div>`}
+ return `<div class="subhead">رأس المال والحد الأدنى للخزينة</div>${cashBanner()}<div class="stat-row">${bx('إجمالي رأس المال',total,'الخزينة + البضاعة + مستحق العملاء − مستحق الموردين')}${bx('قيمة البضاعة المتوفرة',C.inv,'المتبقي × التكلفة')}${bx('الحد الأدنى للخزينة',C.mn,C.pc+'٪ من قيمة البضاعة المتوفرة')}${bx('المتاح للسحب (من الأرباح فقط)',C.wd,'صافي الربح − التزامات الموردين − المسحوب سابقاً (ولا يتعدى الخزينة)')}</div><div class="note" style="margin-top:10px"><b>حساب المتاح للسحب:</b> صافي الربح ${money(C.prof)} − التزامات الموردين ${money(C.owed)} − المسحوب سابقاً ${money(C.draws)} = <b>${money(C.prof-C.owed-C.draws)}</b>${C.prof-C.owed-C.draws>C.cash?' (محدود برصيد الخزينة)':''}. لا يمكن سحب أكثر من الأرباح حتى لا يُمس رأس المال.</div>`}
 function cashPage(){
  let moves=get(K.moves),bal=+get(K.cash,0);
  document.getElementById('cash-content').innerHTML=`<div class="module">${header('الخزينة والمركز المالي','إدارة رصيد النقدية والإيداعات والسحوبات وسجل الحركة')}
@@ -319,10 +320,14 @@ function stockHealth(){
   return{p,q,sd,rec,c,mn,nr,s,man}});
  let cap=0,left=0;items.forEach(i=>{cap+=i.rec*i.c;left+=i.q*i.c});
  return{items,map:Object.fromEntries(items.map(i=>[i.p.id,i])),cap:r2(cap),left:r2(left),low:items.filter(i=>i.s==='low').length,near:items.filter(i=>i.s==='near').length}}
+function ownerDraws(){const auto=/^(راتب|مشتريات|سداد|مرتجع|استبدال|جرد|مصروف|إيراد)/;
+ const mv=get(K.moves).filter(m=>m.type==='سحب'&&(m.own||(m.own===undefined&&!auto.test(String(m.source||''))))).reduce((a,m)=>a+(+m.amt||0),0);
+ const pe=get(K.expenses).filter(x=>x.private).reduce((a,x)=>a+(+x.amount||0),0);return r2(mv+pe)}
 function cashHealth(){
  const H=stockHealth(),pc=+ST().minPct||80,mg=10,cash=cashBal(),mn=r2(H.left*pc/100),
   s=!(mn>0)?'ok':cash<mn?'low':cash<mn*(1+mg/100)?'near':'ok';
- return{H,pc,mg,cash,mn,inv:H.left,s,safe:Math.max(0,r2(cash-mn)),gap:Math.max(0,r2(mn-cash)),pct:mn?Math.round(cash/mn*100):null}}
+ const prof=calcRange('','').profit,owed=r2(get(K.suppliers).reduce((a,x)=>a+Math.max(0,suppBal(x.id)),0)),draws=ownerDraws(),wd=Math.max(0,r2(Math.min(cash,prof-owed-draws)));
+ return{H,pc,mg,cash,mn,inv:H.left,s,prof,owed,draws,wd,safe:Math.max(0,r2(cash-mn)),gap:Math.max(0,r2(mn-cash)),pct:mn?Math.round(cash/mn*100):null}}
 let WARNED=null;
 function cashGuard(amt,tag){const C=cashHealth();if(!(C.mn>0))return false;const after=r2(C.cash-amt);if(after>=C.mn)return false;
  const k=tag+'|'+amt;if(WARNED===k){WARNED=null;return false}WARNED=k;
@@ -330,7 +335,7 @@ function cashGuard(amt,tag){const C=cashHealth();if(!(C.mn>0))return false;const
 function cashBanner(){
  const C=cashHealth();if(!(C.mn>0))return '<div class="note">الحد الأدنى للخزينة = '+C.pc+'٪ من قيمة البضاعة المتوفرة. يبدأ حسابه بعد إضافة بضاعة في المخزون.</div>';
  const col=C.s==='low'?'#e25b63':C.s==='near'?'#d99a37':'#2d8a5b',
-  msg=C.s==='low'?'رصيد الخزينة تحت الحد الأدنى بمقدار '+money(C.gap):C.s==='near'?'رصيد الخزينة يقترب من الحد الأدنى، المتاح للسحب '+money(C.safe):'رصيد الخزينة فوق الحد الأدنى، المتاح للسحب بأمان '+money(C.safe),
+  msg=C.s==='low'?'رصيد الخزينة تحت الحد الأدنى بمقدار '+money(C.gap):C.s==='near'?'رصيد الخزينة يقترب من الحد الأدنى، المتاح للسحب '+money(C.wd):'رصيد الخزينة فوق الحد الأدنى، المتاح للسحب من الأرباح '+money(C.wd),
   sc=Math.max(C.cash,C.mn*1.3,1);
  return `<div class="note" style="border-color:${col}"><b style="color:${col}">${msg}</b><div class="bar"><i style="width:${Math.max(0,Math.min(100,C.cash/sc*100))}%;background:${col}"></i><u style="right:${C.mn/sc*100}%"></u></div><small>الخزينة ${money(C.cash)} · الحد الأدنى ${money(C.mn)} (${C.pc}٪ من قيمة البضاعة المتوفرة ${money(C.inv)}) · يبدأ التحذير المبكر عندما تقل الخزينة عن ${100+C.mg}٪ من الحد</small></div>`}
 function stockPage(){
@@ -338,7 +343,7 @@ function stockPage(){
  const badge=i=>i.s==='low'?'<span class="tag" style="background:#e25b631f;color:#e25b63">تحت الحد</span>':i.s==='near'?'<span class="tag" style="background:#d99a371f;color:#b47b25">اقتربت</span>':'<span class="tag" style="background:#2d8a5b1f;color:#2d8a5b">جيد</span>';
  simplePage('stock','المخزون والمنتجات','الوارد رقم ثابت، والمباع يُخصم منه ويظهر المتبقي', 'products',[inp('اسم الصنف / الموديل','name'),inp('القسم','category'),inp('اللون','color'),inp('المقاس','size'),inp('الباركود','barcode'),inp('الكمية الواردة','qty','number'),inp('تكلفة القطعة','cost','number'),inp('سعر البيع','price','number'),'<div class="field"><label>المورد (اختر من القائمة أو اكتب اسم مورد جديد فيُضاف تلقائياً)</label><input name="supplier" list="suplist" autocomplete="off"><datalist id="suplist">'+get(K.suppliers).map(x=>'<option value="'+esc(x.name)+'">').join('')+'</datalist></div>','<div class="field"><label>الحد الأدنى بالقطع (اختياري، وإلا '+(+ST().low||3)+' قطع)</label><input name="min" type="number" min="0" step="1"></div>'],['الصنف','القسم','اللون','المقاس','الباركود','الوارد','المباع','المتبقي','الحد الأدنى','الحالة','التكلفة','سعر البيع','رأس مال المتبقي','المورد'],x=>{const i=H.map[x.id]||{q:+x.qty||0,sd:0,rec:+x.qty||0,mn:0,s:'ok'};return `<tr><td>${esc(x.name)}</td><td>${esc(x.category)}</td><td>${esc(x.color)}</td><td>${esc(x.size)}</td><td>${esc(x.barcode)}</td><td>${i.rec}</td><td>${i.sd}</td><td style="font-weight:800${i.s==='low'?';color:#e25b63':''}">${i.q}</td><td>${i.mn}</td><td>${badge(i)}</td><td>${money(x.cost)}</td><td>${money(x.price)}</td><td>${money(i.q*(+x.cost||0))}</td><td>${esc(x.supplier||'')}</td></tr>`});
  const card=(l,v,foot)=>`<div class="metric"><div class="metric-top"><span class="metric-label">${l}</span></div><div class="metric-value">${money(v)}</div><div class="metric-foot">${foot}</div></div>`;
- el('f-stock').insertAdjacentHTML('afterend',cashBanner()+'<div class="metrics" style="margin:14px 0">'+card('رأس مال البضاعة كاملة',H.cap,'الوارد × التكلفة')+card('رأس مال المتبقي',H.left,'المتبقي × التكلفة')+card('الحد الأدنى للخزينة',C.mn,C.pc+'٪ من قيمة البضاعة المتوفرة')+card('رصيد الخزينة',C.cash,'النقدية الحالية')+card('المتاح للسحب بأمان',C.safe,'الخزينة − الحد الأدنى')+'</div>');
+ el('f-stock').insertAdjacentHTML('afterend',cashBanner()+'<div class="metrics" style="margin:14px 0">'+card('رأس مال البضاعة كاملة',H.cap,'الوارد × التكلفة')+card('رأس مال المتبقي',H.left,'المتبقي × التكلفة')+card('الحد الأدنى للخزينة',C.mn,C.pc+'٪ من قيمة البضاعة المتوفرة')+card('رصيد الخزينة',C.cash,'النقدية الحالية')+card('المتاح للسحب (من الأرباح)',C.wd,'الربح − الالتزامات − المسحوب')+'</div>');
 }
 /* ===== loyalty ===== */
 function dayDiff(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)}
@@ -413,7 +418,7 @@ function weeklyBlock(){
 function homeAlerts(){
  const box=document.querySelector('#home .alert-list');if(!box)return;
  const H=stockHealth(),C=cashHealth(),owing=get(K.customers).filter(c=>custBal(c.id)>0).length,A=[];
- if(C.mn>0&&can('cash'))A.push(C.s==='low'?['!','#e25b63','رصيد الخزينة تحت الحد الأدنى','الخزينة '+money(C.cash)+' والحد '+money(C.mn)+' ('+C.pc+'٪ من البضاعة). الناقص '+money(C.gap),'cash']:C.s==='near'?['!','#d99a37','رصيد الخزينة يقترب من الحد الأدنى','المتاح للسحب فقط '+money(C.safe)]:['✓','#2d8a5b','الخزينة فوق الحد الأدنى','المتاح للسحب بأمان '+money(C.safe)]);
+ if(C.mn>0&&can('cash'))A.push(C.s==='low'?['!','#e25b63','رصيد الخزينة تحت الحد الأدنى','الخزينة '+money(C.cash)+' والحد '+money(C.mn)+' ('+C.pc+'٪ من البضاعة). الناقص '+money(C.gap),'cash']:C.s==='near'?['!','#d99a37','رصيد الخزينة يقترب من الحد الأدنى','المتاح للسحب فقط '+money(C.wd)]:['✓','#2d8a5b','الخزينة فوق الحد الأدنى','المتاح للسحب من الأرباح '+money(C.wd)]);
  if(H.low)A.push(['!','#e25b63',H.low+' أصناف وصلت لحد النفاد','أعد توريدها قريباً']);
  if(H.near)A.push(['◔','#d99a37',H.near+' أصناف تقترب من النفاد','تابعها قبل أن تنخفض']);
  if(!H.items.length)A.push(['✓','#2d8a5b','لم تُضف أصنافاً بعد','أضف الأصناف من صفحة المخزون']);
@@ -938,7 +943,7 @@ function vRun(raw,opts={}){
   if(!can('reports'))return vSay(vDeny());const P=vPeriod(t),c=calcRange(P.a,P.b);return vSay('صافي الربح <b>'+P.label+'</b>: '+vMoney(c.profit)+' (مجمل الربح '+vMoney(c.gross)+').')}
  if(/(خزنه|خزينه|رصيد|كاش|نقديه)/.test(t)&&/(كام|كم|رصيد|فيها|فيه|الحد)/.test(t)&&!/(حط|ضيف|اضف|زود|ايداع|ودع|اسحب|سحب|خد|خذ|طلع|اطلع)/.test(t)){
   if(!can('cash'))return vSay(vDeny());const C=cashHealth();
-  return vSay('رصيد الخزينة <b>'+vMoney(C.cash)+'</b>.'+(C.mn>0?'<br>الحد الأدنى '+vMoney(C.mn)+' ('+C.pc+'٪ من البضاعة)، المتاح للسحب بأمان <b>'+vMoney(C.safe)+'</b>'+(C.s==='low'?'<br><b style="color:#e25b63">تنبيه: الخزينة تحت الحد الأدنى بمقدار '+vMoney(C.gap)+'</b>':C.s==='near'?'<br><b style="color:#b47b25">تنبيه: الخزينة تقترب من الحد الأدنى</b>':''):''))}
+  return vSay('رصيد الخزينة <b>'+vMoney(C.cash)+'</b>.'+(C.mn>0?'<br>الحد الأدنى '+vMoney(C.mn)+' ('+C.pc+'٪ من البضاعة)، المتاح للسحب من الأرباح <b>'+vMoney(C.wd)+'</b>'+(C.s==='low'?'<br><b style="color:#e25b63">تنبيه: الخزينة تحت الحد الأدنى بمقدار '+vMoney(C.gap)+'</b>':C.s==='near'?'<br><b style="color:#b47b25">تنبيه: الخزينة تقترب من الحد الأدنى</b>':''):''))}
  if(/(راس المال|رأس المال|راسمال|راس مال)/.test(t)){
   if(!can('cash'))return vSay(vDeny());const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0);
   return vSay('إجمالي رأس المال <b>'+vMoney(C.cash+C.inv+cb-sb)+'</b><br>الخزينة '+vMoney(C.cash)+' + البضاعة '+vMoney(C.inv)+' + مستحق العملاء '+vMoney(cb)+' − مستحق الموردين '+vMoney(sb))}
@@ -973,6 +978,7 @@ function vRun(raw,opts={}){
  vSay('ما فهمت قصدك. جرّب مثلاً: «كام باقي من القميص الأزرق؟» أو «بيع قميصين لمحمد»، أو قل «مساعدة» لقائمة الأوامر.')}
 function vCashMove(type,amt,raw){
  if(!can('cash'))return vSay(vDeny());
+ if(type==='سحب'){const C=cashHealth();if(amt>C.wd)return vSay('<b style="color:#e25b63">مينفعش تسحب '+vMoney(amt)+'.</b> المتاح للسحب من الأرباح <b>'+vMoney(C.wd)+'</b> بس (الربح '+vMoney(C.prof)+' − التزامات الموردين '+vMoney(C.owed)+' − المسحوب قبل كده '+vMoney(C.draws)+').')}
  const run=()=>{const before=cashBal();WARNED=null;addCash(type,amt,'أمر صوتي',raw);
   if(WARNED){return vSay('<b style="color:#b47b25">هذه العملية تنزل الخزينة تحت الحد الأدنى.</b> هل تريد المتابعة؟',{confirm:{label:'تأكيد رغم التحذير',run:()=>{addCash(type,amt,'أمر صوتي',raw);vSay(cashBal()!==before?'تم تسجيل '+type+' بمبلغ '+vMoney(amt)+'. رصيد الخزينة الآن <b>'+vMoney(cashBal())+'</b>.':'لم تُسجَّل العملية.')}}})}
   vSay(cashBal()!==before?'تم تسجيل '+type+' بمبلغ '+vMoney(amt)+'. رصيد الخزينة الآن <b>'+vMoney(cashBal())+'</b>.':'لم تُسجَّل العملية (راجع الرسالة بالأعلى).')};
@@ -1163,7 +1169,7 @@ function vCompare(kind){
  return vSay(h)}
 function vSuggest(){
  const out=[],H=stockHealth(),CH=cashHealth();
- if(can('cash')){if(CH.s==='low')out.push('🔴 الخزينة تحت الحد الأدنى بمقدار <b>'+vMoney(CH.gap)+'</b>. أجّل المشتريات غير الضرورية والمسحوبات وحصّل المبالغ المتأخرة.');else if(CH.s==='near')out.push('🟠 الخزينة قريبة من الحد الأدنى؛ المتاح للسحب بأمان <b>'+vMoney(CH.safe)+'</b> فقط.')}
+ if(can('cash')){if(CH.s==='low')out.push('🔴 الخزينة تحت الحد الأدنى بمقدار <b>'+vMoney(CH.gap)+'</b>. أجّل المشتريات غير الضرورية والمسحوبات وحصّل المبالغ المتأخرة.');else if(CH.s==='near')out.push('🟠 الخزينة قريبة من الحد الأدنى؛ المتاح للسحب من الأرباح <b>'+vMoney(CH.wd)+'</b> فقط.')}
  if(can('stock')){
   const S30=vSoldIn(iso(vDaysAgo(30)),iso()),low=H.items.filter(i=>i.s==='low'&&(S30[i.p.id]||0)>0).sort((a,b)=>(S30[b.p.id]||0)-(S30[a.p.id]||0)).slice(0,3);
   if(low.length)out.push('📦 أصناف بتتباع وقربت تخلص: '+low.map(i=>esc(pLabel(i.p))+' (باقي '+i.q+'، اتباع '+S30[i.p.id]+' في 30 يوم)').join('، ')+'. حان وقت إعادة الطلب.');
