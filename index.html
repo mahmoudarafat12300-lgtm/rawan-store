@@ -1280,7 +1280,21 @@ function render(){gate();LY=loyaltyData();initVA();
  settingsPage();homePage();applyPerms();
 }
 async function backupDemo(){const o={};Object.entries(K).forEach(([k,v])=>o[k]=get(v,k==='cash'?0:[]));if(!DL)return toast('التنزيل غير متاح في هذا العرض');try{await DL.save({filename:'rawan-store-backup.json',data:JSON.stringify(o,null,2)})}catch(e){if(e.code!=='declined')toast('تعذر تنزيل الملف')}}
-function showPage(id){if(!can(PAGE_PERM[id])){toast('ليس لديك صلاحية لهذه الصفحة');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));document.getElementById(id)?.classList.add('active');const nv=document.querySelector('.nav[data-page="'+id+'"]');nv?.classList.add('active');document.querySelectorAll('.tab[data-go]').forEach(t=>t.classList.toggle('on',t.dataset.go===id));if(nv){const c=nv.cloneNode(true);c.querySelectorAll('.ico,.chev').forEach(x=>x.remove());const cp=document.getElementById('crumbP');if(cp)cp.textContent=' / '+c.textContent.trim()}document.body.classList.remove('menu-open');window.scrollTo(0,0)}
+function showPage(id){if(!can(PAGE_PERM[id])){toast('ليس لديك صلاحية لهذه الصفحة');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));document.getElementById(id)?.classList.add('active');const nv=document.querySelector('.nav[data-page="'+id+'"]');nv?.classList.add('active');document.querySelectorAll('.tab[data-go]').forEach(t=>t.classList.toggle('on',t.dataset.go===id));if(nv){const c=nv.cloneNode(true);c.querySelectorAll('.ico,.chev').forEach(x=>x.remove());const cp=document.getElementById('crumbP');if(cp)cp.textContent=' / '+c.textContent.trim()}document.body.classList.remove('menu-open');window.scrollTo(0,0);if(!window.__popping)try{const cur=history.state&&history.state.p;if(cur!==id)history.pushState({p:id},'')}catch{}}
+/* زر الرجوع: يرجع للصفحة السابقة بدل الخروج من التطبيق */
+(function(){try{history.replaceState({p:'exit'},'');history.pushState({p:'home'},'')}catch{return}
+ let lastBack=0;
+ addEventListener('popstate',e=>{const p=e.state&&e.state.p;
+  const keep=()=>{try{history.pushState({p:(document.querySelector('.page.active')||{}).id||'home'},'')}catch{}};
+  if(document.body.classList.contains('menu-open')){document.body.classList.remove('menu-open');keep();return}
+  if(typeof VA!=='undefined'&&VA.open){vToggle(false);keep();return}
+  const op=document.querySelector('dialog[open],.modal.open,.modal.show,.overlay.open');
+  if(op){try{op.close?op.close():op.classList.remove('open','show')}catch{}keep();return}
+  if(p==='exit'||p===undefined){
+   if(Date.now()-lastBack<2000){history.back();return}
+   lastBack=Date.now();toast('اضغط رجوع مرة تانية للخروج');history.pushState({p:'home'},'');window.__popping=1;showPage('home');window.__popping=0;return}
+  window.__popping=1;showPage(p);window.__popping=0});
+})();
 document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>showPage(n.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(n=>n.addEventListener('click',()=>showPage(n.dataset.go)));
 
