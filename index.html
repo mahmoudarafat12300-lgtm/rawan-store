@@ -263,7 +263,7 @@ body.va-open #vafab{display:none}
  <section id="staff" class="page"><div id="staff-content"></div></section>
  <section id="reports" class="page"><div id="reports-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.12-أ (الأقساط والحوافز)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.14-ب (الائتمان وتفصيل رأس المال)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -340,6 +340,21 @@ function delMove(i){const a=get(K.moves),m=a[i];if(!m||!movEditable(m))return;co
  if(m.eid)put(K.expenses,get(K.expenses).filter(x=>x.id!==m.eid));
  for(let k=0;k<i;k++)a[k].balance=r2((+a[k].balance||0)+delta);
  a.splice(i,1);put(K.cash,newCash);put(K.moves,a);CMDEL=-1;CMEDIT=-1;render();toast('تم حذف الحركة وتصحيح رصيد الخزينة')}
+function capFacts(){const C=cashHealth(),c=calcRange('',''),S=get(K.sales);
+ const credit=r2(S.filter(x=>x.kind==='آجل').reduce((a,x)=>a+(+x.total||0),0)),all=r2(S.reduce((a,x)=>a+(+x.total||0),0));
+ const R=r2(get(K.customers).reduce((a,x)=>a+Math.max(0,custBal(x.id)),0)),m=c.revenue>0?Math.max(0,Math.min(1,c.gross/c.revenue)):0;
+ const U=r2(R*m),Rc=r2(R-U),od=r2(allInst().filter(i=>!i.paidOn&&i.state==='overdue').reduce((a,i)=>a+i.rem,0));
+ const nominal=r2(get(K.moves).filter(x=>x.type==='إيداع'&&(x.cat==='رصيد افتتاحي'||x.cat==='رأس مال إضافي من المالك')).reduce((a,x)=>a+(+x.amt||0),0));
+ const liquid=r2(C.cash+C.inv-C.owed-C.loans),real=r2(liquid+Rc),book=r2(C.cash+C.inv+R-C.owed-C.loans);
+ return{C,credit,all,cpct:all>0?Math.round(credit/all*1000)/10:0,R,m,U,Rc,od,nominal,liquid,real,book,bookProfit:c.profit,realProfit:r2(c.profit-U),frozen:real>0?Math.round(Rc/real*1000)/10:0}}
+function capDetail(){const F=capFacts(),bx=(l,v,n,col)=>`<div class="stat-box"><small>${l}</small><b${col?' style="color:'+col+'"':''}>${typeof v==='string'?v:money(v)}</b>${n?`<small style="margin-top:4px">${n}</small>`:''}</div>`;
+ const hot=F.frozen>=40?'#e25b63':F.frozen>=25?'#d99a37':'#2d8a5b';
+ const read=F.R<=0?'لا توجد ديون عملاء حالياً، فرأس مالك كله سيولة وبضاعة.':`${F.frozen}٪ من رأس مالك الفعلي محبوس في ديون العملاء (${money(F.Rc)} بالتكلفة). ${F.od>0?`منها ${money(F.od)} أقساط متأخرة. `:''}الربح المسجّل ${money(F.bookProfit)} لكن الفعلي المحصّل ${money(F.realProfit)} لأن ${money(F.U)} من الربح لسه عند العملاء.`;
+ return `<div class="subhead">تفصيل الخزينة ورأس المال: الاسمي والفعلي والأجل</div>
+ <div class="stat-row">${bx('نسبة الأجل من المبيعات',F.cpct+'٪','آجل '+money(F.credit)+' من '+money(F.all))}${bx('ديون العملاء الحالية',F.R,'ما لسه ما اتحصّلش')}${bx('الأرباح المسجّلة (دفترياً)',F.bookProfit,'تشمل الأرباح اللي لسه عند العملاء')}${bx('الأرباح الفعلية المحصّلة',F.realProfit,'بعد استبعاد ربح الديون اللي لسه ما اتحصّلتش')}</div>
+ <div class="stat-row">${bx('رأس المال الاسمي',F.nominal,F.nominal>0?'الرصيد الافتتاحي + رأس المال الإضافي':'سجّل «رصيد افتتاحي» من الإيداع ليظهر')}${bx('رأس المال الفعلي (سيولة + بضاعة)',F.liquid,'الخزينة + البضاعة بالتكلفة − الموردين − السلف')}${bx('الفعلي شامل ديون العملاء بالتكلفة',F.real,'يضيف '+money(F.Rc)+' تكلفة الديون المستحقة')}${bx('رأس المال المحبوس في الأجل',F.frozen+'٪',money(F.Rc)+' من رأس المال الفعلي',hot)}</div>
+ ${table(['البند','القيمة','معناه'],[['رأس المال الاسمي',money(F.nominal),'اللي حطّيته فعلاً في المحل'],['رأس المال الفعلي الآن',money(F.real),'سيولة وبضاعة ودين عملاء بتكلفته، بعد خصم الالتزامات'],['الفرق عن الاسمي',money(r2(F.real-F.nominal)),F.nominal>0?(F.real>=F.nominal?'نمو (أرباح مبقاة بعد السحوبات)':'نقص عن اللي حطّيته: راجع السحوبات والأجل'):'لا يُحسب قبل تسجيل رأس المال الاسمي'],['ربح الديون غير المحصّل',money(F.U),'ربح ظاهر في الدفتر لكنه لسه عند العملاء'],['أقساط متأخرة',money(F.od),'أخطر جزء من الأجل'],['رأس المال في الدفتر (القديم)',money(F.book),'يحسب الديون بسعر البيع لا بالتكلفة']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`))}
+ <div class="note" style="border-color:${hot}"><b>قراءة سريعة:</b> ${read}</div>`}
 function capitalBox(){
  const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0),total=r2(C.cash+C.inv+cb-sb-C.loans);
  const bx=(l,v,n)=>`<div class="stat-box"><small>${l}</small><b>${money(v)}</b>${n?`<small style="margin-top:4px">${n}</small>`:''}</div>`;
@@ -351,6 +366,7 @@ function cashPage(){
  document.getElementById('cash-content').innerHTML=`<div class="module">${header('الخزينة والمركز المالي','إدارة رصيد النقدية والإيداعات والسحوبات وسجل الحركة')}
  <div class="stat-row"><div class="stat-box"><small>الرصيد الحالي</small><b>${money(bal)}</b></div><div class="stat-box"><small>إجمالي الإيداعات</small><b>${money(moves.filter(x=>x.type==='إيداع').reduce((s,x)=>s+x.amt,0))}</b></div><div class="stat-box"><small>إجمالي السحوبات</small><b>${money(moves.filter(x=>x.type==='سحب').reduce((s,x)=>s+x.amt,0))}</b></div></div>
  ${capitalBox()}
+ ${capDetail()}
  ${sideBox()}
  <div class="subhead">إضافة رصيد للخزينة / تسجيل سحب</div>${form('cashform',[inp('نوع الحركة','type','text',['إيداع','سحب']),fld('التصنيف','<select name="cat"></select>'),inp('المبلغ بالجنيه','amt','number'),fld('تفاصيل المصدر / الوجهة (اختياري)','<input name="source">'),inp('سبب الحركة أو البيان','reason')],'تسجيل الحركة')}
  <div class="note"><b>ملاحظة محاسبية:</b> الإيداع ليس ربحاً تلقائياً. حدّد مصدره مثل رأس مال المالك أو رصيد افتتاحي أو تحويل من خزينة أخرى أو تحصيل عميل. التحصيل لا يُسجل كمبيعات جديدة مرة ثانية.</div>
@@ -588,7 +604,7 @@ const findP=id=>get(K.products).find(x=>x.id===id);
 
 /* ===== helpers, settings, permissions ===== */
 const iso=(d=new Date())=>{return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const ST=()=>({storeName:'روان ستور',taxRate:0,footer:'شكراً لتعاملكم معنا',low:3,minPct:80,loyMax:10,loyDays:45,loyPts:10,gateOn:true,gatePct:70,grace:0,incOn:true,incRate:100,t1m:0,t1p:1,t2m:3000,t2p:2,t3m:10000,t3p:3,earlyOn:true,earlyRate:2,earlyMax:6,...(get(K.settings,{})||{})});
+const ST=()=>({storeName:'روان ستور',taxRate:0,footer:'شكراً لتعاملكم معنا',low:3,minPct:80,loyMax:10,loyDays:45,loyPts:10,gateOn:true,gatePct:70,grace:0,incOn:true,incRate:100,t1m:0,t1p:1,t2m:3000,t2p:2,t3m:10000,t3p:3,earlyOn:true,earlyRate:2,earlyMax:6,limOn:true,limBase:1000,limMult:1,limMax:20000,clsMin:3,...(get(K.settings,{})||{})});
 const sUnit=d=>r2(d.total/d.qty);
 const PERMS=[['sell','إنشاء فواتير البيع'],['discount','تطبيق الخصم'],['returns','المرتجعات والاستبدال'],['stock','المخزون'],['purchases','المشتريات والموردين'],['customers','العملاء والتحصيل'],['cash','الخزينة والمصاريف'],['reports','التقارير والأرباح'],['staff','الموظفون والرواتب'],['settings','الإعدادات']];
 const ROLE_DEF={'مدير':PERMS.map(x=>x[0]),'كاشير':['sell','returns','stock','customers'],'موظف':['sell','stock']};
@@ -619,6 +635,17 @@ function incentive(cid){const st=ST();if(!st.incOn||!cid)return null;const all=i
  [[st.t1m,st.t1p],[st.t2m,st.t2p],[st.t3m,st.t3p]].forEach(([m,pp],i)=>{if(buy>=(+m||0)){pct=+pp||0;tier=i+1}});
  return pct>0?{pct,tier,buy,ok,n:done.length,rate}:null}
 const TIERN=['','فئة صغيرة','فئة متوسطة','فئة كبيرة'];
+const CLS={new:['جديد','#2c80cb'],ok:['عادي','#6b7c93'],vip:['ممتاز','#2d8a5b'],watch:['مراقبة','#e25b63']};
+function custClass(cid){const st=ST(),it=instOf(cid),done=it.filter(i=>i.state==='paid'||i.state==='late'),ok=done.filter(i=>i.state==='paid'),od=it.filter(i=>i.state==='overdue');
+ const rate=done.length?ok.length/done.length*100:100,okAmt=r2(ok.reduce((a,i)=>a+i.amt,0));let cls='new';
+ if(od.length||(done.length>=2&&rate<60))cls='watch';else if(done.length>=(+st.clsMin||3)&&rate>=90)cls='vip';else if(done.length>=1)cls='ok';
+ const base=+st.limBase||0,mult=+st.limMult||0,mx=+st.limMax||1e12;
+ let auto=cls==='watch'?0:cls==='new'?base:cls==='ok'?base+okAmt*mult*0.5:base+okAmt*mult;auto=Math.min(mx,Math.round(auto));
+ const c=get(K.customers).find(x=>x.id===cid),m=c&&c.limit!==undefined&&c.limit!==''&&c.limit!==null?+c.limit:null,manual=m!==null&&!isNaN(m)?m:null;
+ const limit=manual!==null?manual:auto,used=Math.max(0,custBal(cid));
+ return{cls,rate,done:done.length,ok:ok.length,auto,manual,limit,used,avail:Math.max(0,r2(limit-used)),od:od.length}}
+function limNote(cid){if(SF.kind!=='آجل'||!cid||SF.edit||!ST().limOn)return'';const L=custClass(cid),nd=Math.max(0,r2(cartTotals().total-(+SF.dep||0))||0),over=L.used+nd>L.limit,cl=CLS[L.cls];
+ return `<div class="note" style="border-color:${over?'#e25b63':cl[1]}"><span class="tag" style="background:${cl[1]}22;color:${cl[1]}">${cl[0]}</span> الحد الائتماني <b>${money(L.limit)}</b>${L.manual!==null?' (يدوي)':' (تلقائي)'} · عليه <b>${money(L.used)}</b> · المتاح <b>${money(L.avail)}</b>${nd>0?' · هذه الفاتورة بالآجل '+money(nd):''}${over?'<br><b>⚠ الفاتورة تتخطى الحد الائتماني.</b> '+(isMgr()?'تقدر تتجاوز بتأكيد إضافي عند الحفظ.':'يلزم موافقة المدير.'):''}</div>`}
 function earlyCalc(cid,face){const st=ST();if(!st.earlyOn||!(face>0))return{disc:0,parts:[]};const today=iso();let left=face,disc=0;const parts=[];
  instOf(cid).filter(i=>i.rem>0.004).forEach(i=>{if(left<=0)return;const portion=Math.min(left,i.rem);left=r2(left-portion);
   const days=dayDiff(today,i.d);if(days>0){const pct=Math.min(+st.earlyMax||0,(+st.earlyRate||0)*days/30),d=r2(portion*pct/100);if(d>0){disc=r2(disc+d);parts.push({inv:i.inv,days,portion,pct:Math.round(pct*100)/100,d})}}});
@@ -767,7 +794,7 @@ function salesPage(){
  el('sales-content').innerHTML=`<div class="module">${header('المبيعات والكاشير','أضف الأصناف للفاتورة ثم احفظها. البيع يخصم من المخزون والنقدي يدخل الخزينة والآجل يسجل على العميل')}
  ${ok?`<form id="f-add"><div class="form-grid">${fld('العميل','<select name="c">'+partyOpts('customers',true)+'</select>')}${fld('أو اكتب اسم عميل جديد (يُضاف تلقائياً)','<input name="cnew" list="custlist" autocomplete="off" placeholder="اكتب الاسم"><datalist id="custlist">'+get(K.customers).map(c=>'<option value="'+esc(c.name)+'">').join('')+'</datalist>')}${fld('نوع البيع','<select name="kind"><option>نقدي</option><option>آجل</option></select>')}${fld('الصنف','<select name="p">'+prodOpts()+'</select>')}${fld('الكمية','<input name="qty" type="number" min="1" step="1" value="1" required>')}${fld('سعر القطعة','<input name="price" type="number" min="0" step="0.01" required>')}</div><p><button class="soft-btn" id="addline">+ إضافة للفاتورة</button></p></form>`:'<div class="note">أضف أصنافاً في المخزون أولاً حتى تبدأ البيع.</div>'}
  ${CART.length?`<h3>الفاتورة الحالية</h3>${table(['الصنف','الكمية','السعر','المبلغ',''],CART.map((l,i)=>`<tr><td>${esc(l.name)}</td><td>${l.qty}</td><td>${money(l.price)}</td><td>${money(l.qty*l.price)}</td><td><button class="soft-btn" data-rm="${i}">حذف</button></td></tr>`))}
- ${SF.kind==='آجل'?schedNote(T):''}${gateNote(c0)}${incNote()}${loyNote(c0,canD)}<div class="form-grid">${SF.kind==='آجل'?fld('العربون / المبلغ المقدم (اختياري)','<input id="dep" type="number" min="0" step="0.01" value="'+esc(SF.dep||'')+'">')+fld('موعد السداد المتفق عليه (إجباري)','<input id="duedt" type="date" required value="'+esc(SF.due||'')+'">')+fld('نظام السداد','<select id="plankind"><option value="one"'+(SF.plankind==='inst'?'':' selected')+'>دفعة واحدة في الموعد</option><option value="inst"'+(SF.plankind==='inst'?' selected':'')+'>أقساط (اختياري)</option></select>')+(SF.plankind==='inst'?fld('عدد الأقساط (2 – 12)','<input id="plann" type="number" min="2" max="12" step="1" value="'+esc(SF.plann||3)+'">')+fld('الفاصل بين الأقساط (بالأيام)','<input id="plangap" type="number" min="1" max="365" step="1" value="'+esc(SF.plangap||30)+'">'):''):''}${canD?fld('الخصم','<input id="disc" type="number" min="0" step="0.01" value="'+esc(SF.disc||'')+'">')+fld('نوع الخصم','<select id="dtype"><option value="amt">مبلغ</option><option value="pct">نسبة %</option></select>'):''}</div>
+ ${SF.kind==='آجل'?schedNote(T):''}${limNote(c0)}${gateNote(c0)}${incNote()}${loyNote(c0,canD)}<div class="form-grid">${SF.kind==='آجل'?fld('العربون / المبلغ المقدم (اختياري)','<input id="dep" type="number" min="0" step="0.01" value="'+esc(SF.dep||'')+'">')+fld('موعد السداد المتفق عليه (إجباري)','<input id="duedt" type="date" required value="'+esc(SF.due||'')+'">')+fld('نظام السداد','<select id="plankind"><option value="one"'+(SF.plankind==='inst'?'':' selected')+'>دفعة واحدة في الموعد</option><option value="inst"'+(SF.plankind==='inst'?' selected':'')+'>أقساط (اختياري)</option></select>')+(SF.plankind==='inst'?fld('عدد الأقساط (2 – 12)','<input id="plann" type="number" min="2" max="12" step="1" value="'+esc(SF.plann||3)+'">')+fld('الفاصل بين الأقساط (بالأيام)','<input id="plangap" type="number" min="1" max="365" step="1" value="'+esc(SF.plangap||30)+'">'):''):''}${canD?fld('الخصم','<input id="disc" type="number" min="0" step="0.01" value="'+esc(SF.disc||'')+'">')+fld('نوع الخصم','<select id="dtype"><option value="amt">مبلغ</option><option value="pct">نسبة %</option></select>'):''}</div>
  <div class="note"><div class="sumline"><span>المجموع</span><span>${money(T.gross)}</span></div>${T.disc?`<div class="sumline"><span>الخصم</span><span>${money(T.disc)}</span></div>`:''}${T.rate?`<div class="sumline"><span>ضريبة ${T.rate}% (مضافة)</span><span>${money(T.tax)}</span></div>`:''}<div class="sumline t"><span>المطلوب</span><span>${Number.isNaN(T.disc)?'خصم غير صحيح':money(T.total)}</span></div>${SF.kind==='آجل'&&+SF.dep>0?`<div class="sumline"><span>العربون المدفوع الآن</span><span>${money(+SF.dep)}</span></div><div class="sumline t"><span>المتبقي على العميل</span><span>${money(Math.max(0,r2(T.total-(+SF.dep||0))))}</span></div>`:''}</div>
  <div class="rowbtn"><label class="chk"><input type="checkbox" id="sd" ${SF.sd?'checked':''}>إظهار الخصم بالفاتورة</label><label class="chk"><input type="checkbox" id="st" ${SF.st?'checked':''}>إظهار الضريبة بالفاتورة</label></div>
  <p><button class="action-btn" id="savesale">${SF.edit?'حفظ التعديل':'حفظ الفاتورة'}</button> <button class="soft-btn" id="clearcart">تفريغ</button></p>`:''}
@@ -808,9 +835,10 @@ function salesPage(){
   if(kind==='آجل'&&!cid)return toast('البيع الآجل يحتاج اختيار عميل');
   if(kind==='آجل'){if(!SF.due)return toast('حدد موعد السداد المتفق عليه');if(!SF.edit&&SF.due<iso())return toast('موعد السداد لا يمكن أن يكون في الماضي');
    if(SF.plankind==='inst'){const n=+SF.plann;if(!Number.isInteger(n)||n<2||n>12)return toast('عدد الأقساط من 2 إلى 12');if(!(+SF.plangap>=1&&+SF.plangap<=365))return toast('الفاصل بين الأقساط غير صحيح')}
-   if(!SF.edit){const G=creditGate(cid);if(G.tot>0&&!G.ok){const msg='العميل سدّد '+G.pct+'٪ فقط من فواتيره الآجلة السابقة والمطلوب '+G.need+'٪';
-    if(!isMgr())return toast(msg+'. لا يمكن إنشاء فاتورة آجل جديدة قبل السداد أو موافقة المدير');
-    if(SF.gateWarn!==cid){SF.gateWarn=cid;return toast('تنبيه المدير: '+msg+'. اضغط حفظ مرة ثانية للموافقة على التجاوز')}}}}
+   if(!SF.edit){const viol=[],G=creditGate(cid);if(G.tot>0&&!G.ok)viol.push('سدّد '+G.pct+'٪ فقط من فواتيره الآجلة السابقة والمطلوب '+G.need+'٪');
+    if(ST().limOn){const L=custClass(cid),nd=r2(cartTotals().total-(+SF.dep||0));if(L.used+nd>L.limit)viol.push('الفاتورة تتخطى حده الائتماني ('+money(L.limit)+'، عليه '+money(L.used)+'، تصنيفه '+CLS[L.cls][0]+')')}
+    if(viol.length){const msg='العميل: '+viol.join(' + ');if(!isMgr())return toast(msg+'. لا يمكن إنشاء فاتورة آجل قبل السداد أو موافقة المدير');
+     if(SF.gateWarn!==cid){SF.gateWarn=cid;return toast('تنبيه المدير: '+msg+'. اضغط حفظ مرة ثانية للموافقة على التجاوز')}}}}
   const dep=kind==='آجل'?r2(+SF.dep||0):0;if(dep<0||dep>T.total)return toast('العربون يجب أن يكون بين صفر وإجمالي الفاتورة ('+money(T.total)+')');
   const ps0=get(K.products),need0={};for(const l of CART){const p=ps0.find(x=>x.id===l.pid);need0[l.pid]=(need0[l.pid]||0)+l.qty;if(!p||need0[l.pid]>(+p.qty||0)+oldQ(l.pid))return toast('المتوفر من «'+l.name+'» لا يكفي')}
   const editN=SF.edit||0;let oldF=null;if(editN){oldF=revertInv(editN);if(!oldF)return toast('الفاتورة الأصلية غير موجودة')}
@@ -881,7 +909,9 @@ function polForm(st){const ck=b=>b?' checked':'',nm=(n,v,mn,mx,sp)=>'<input name
  ${fld('الفئة الصغيرة: مشتريات من (ج.م)',nm('t1m',st.t1m,0,100000000,1))}${fld('خصم الحافز ٪',nm('t1p',st.t1p,0,50,0.5))}
  ${fld('الفئة المتوسطة: مشتريات من (ج.م)',nm('t2m',st.t2m,0,100000000,1))}${fld('خصم الحافز ٪',nm('t2p',st.t2p,0,50,0.5))}
  ${fld('الفئة الكبيرة: مشتريات من (ج.م)',nm('t3m',st.t3m,0,100000000,1))}${fld('خصم الحافز ٪',nm('t3p',st.t3p,0,50,0.5))}
- ${fld('خصم السداد المبكر من الدين','<label class="chk"><input type="checkbox" name="earlyOn"'+ck(st.earlyOn)+'>مفعّل</label>')}${fld('نسبة الخصم ٪ عن كل 30 يوم سداد مبكر',nm('earlyRate',st.earlyRate,0,50,0.1))}${fld('أقصى خصم للسداد المبكر ٪',nm('earlyMax',st.earlyMax,0,50,0.5))}</div>
+ ${fld('خصم السداد المبكر من الدين','<label class="chk"><input type="checkbox" name="earlyOn"'+ck(st.earlyOn)+'>مفعّل</label>')}${fld('نسبة الخصم ٪ عن كل 30 يوم سداد مبكر',nm('earlyRate',st.earlyRate,0,50,0.1))}${fld('أقصى خصم للسداد المبكر ٪',nm('earlyMax',st.earlyMax,0,50,0.5))}
+ ${fld('الحد الائتماني لكل عميل (مع التصنيف)','<label class="chk"><input type="checkbox" name="limOn"'+ck(st.limOn)+'>مفعّل</label>')}${fld('حد العميل الجديد (ج.م)',nm('limBase',st.limBase,0,100000000,1))}${fld('معامل زيادة الحد: كل 1 ج.م سدّده في ميعاده يزوّد الحد بـ (× للممتاز، نصفه للعادي)',nm('limMult',st.limMult,0,10,0.1))}${fld('أقصى حد ائتماني (ج.م)',nm('limMax',st.limMax,0,100000000,1))}${fld('أقساط في الميعاد لازمة لتصنيف «ممتاز»',nm('clsMin',st.clsMin,1,20,1))}</div>
+ <div class="note">التصنيف: <b>جديد</b> (لسه ما سدّدش أقساط)، <b>عادي</b> (سدّد قسطاً أو أكثر)، <b>ممتاز</b> (الأقساط المطلوبة في الميعاد بنسبة 90٪+)، <b>مراقبة</b> (عليه قسط متأخر أو التزامه أقل من 60٪) وحده صفر. تقدر تحدد حداً يدويًا لأي عميل من صفحة الأقساط.</div>
  <div class="note">قوة العميل الشرائية = إجمالي مشترياته. الحافز يتحدد بأعلى فئة وصلها، وبيتطبق خصماً تلقائياً على فاتورته الجديدة لو كان ملتزماً.</div><p><button class="action-btn">حفظ السياسة</button></p></form>`}
 function settingsPage(){
  const st=ST();
@@ -894,8 +924,8 @@ ${isMgr()?polForm(st):''}
  <div class="note" style="margin:10px 0"><b>عن التطبيق</b><br>RAWAN STORE PRO<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br><small>© محمود عرفات ونورهان أحمد علي</small></div>
  <p><button class="soft-btn" id="themeBtn2">تبديل الوضع الليلي</button> <button class="soft-btn" onclick="backupDemo()">تنزيل نسخة احتياطية</button></p></div>`;
  {const pf=el('f-pol');if(pf)pf.onsubmit=e=>{e.preventDefault();const g=n=>pf.elements[n],num=n=>+g(n).value;
-  const v={gateOn:g('gateOn').checked,gatePct:num('gatePct'),grace:num('grace'),incOn:g('incOn').checked,incRate:num('incRate'),t1m:num('t1m'),t1p:num('t1p'),t2m:num('t2m'),t2p:num('t2p'),t3m:num('t3m'),t3p:num('t3p'),earlyOn:g('earlyOn').checked,earlyRate:num('earlyRate'),earlyMax:num('earlyMax')};
-  if(!(v.gatePct>=0&&v.gatePct<=100)||!(v.grace>=0&&v.grace<=30)||!(v.incRate>=0&&v.incRate<=100)||!(v.earlyRate>=0&&v.earlyRate<=50)||!(v.earlyMax>=0&&v.earlyMax<=50))return toast('تحقق من القيم المدخلة');
+  const v={gateOn:g('gateOn').checked,gatePct:num('gatePct'),grace:num('grace'),incOn:g('incOn').checked,incRate:num('incRate'),t1m:num('t1m'),t1p:num('t1p'),t2m:num('t2m'),t2p:num('t2p'),t3m:num('t3m'),t3p:num('t3p'),earlyOn:g('earlyOn').checked,earlyRate:num('earlyRate'),earlyMax:num('earlyMax'),limOn:g('limOn').checked,limBase:num('limBase'),limMult:num('limMult'),limMax:num('limMax'),clsMin:num('clsMin')};
+  if(!(v.gatePct>=0&&v.gatePct<=100)||!(v.grace>=0&&v.grace<=30)||!(v.incRate>=0&&v.incRate<=100)||!(v.earlyRate>=0&&v.earlyRate<=50)||!(v.earlyMax>=0&&v.earlyMax<=50)||!(v.limBase>=0)||!(v.limMult>=0&&v.limMult<=10)||!(v.limMax>=v.limBase)||!(v.clsMin>=1&&v.clsMin<=20))return toast('تحقق من القيم المدخلة');
   if(![v.t1p,v.t2p,v.t3p].every(x=>x>=0&&x<=50)||!(v.t1m<=v.t2m&&v.t2m<=v.t3m))return toast('تحقق من الفئات: الحدود تصاعدية والنسب بين 0 و50');
   put(K.settings,{...get(K.settings,{}),...v});render();toast('تم حفظ سياسة الأجل والحوافز')}}
  bindPal();if(el('cloudOut'))el('cloudOut').onclick=()=>firebase.auth().signOut().then(()=>location.reload());el('themeBtn2').onclick=()=>setTheme(!document.body.classList.contains('dark'));
@@ -917,6 +947,7 @@ function purchasesPage(){
   const l=get(K.purchases);l.unshift({id:uid(),date:new Date().toLocaleDateString('ar-EG'),sid:sup.id,supplier:sup.name,invoice:E.invoice.value,pid:p.id,name:pLabel(p),qty:q,cost,total,paid});put(K.purchases,l);
   render();toast('تم حفظ فاتورة الشراء');};
 }
+let LIMEDIT='';
 const INST_SL={overdue:['متأخر','#e25b63'],today:['مستحق اليوم','#d99a37'],soon:['خلال 3 أيام','#d99a37'],upcoming:['قادم','#2c80cb'],paid:['سُدد في ميعاده','#2d8a5b'],late:['سُدد متأخراً','#b47b25']};
 function collectionsPage(){
  const list=get(K.collections),cs=get(K.customers),st=ST(),all=allInst(),open=all.filter(i=>!i.paidOn);
@@ -925,15 +956,19 @@ function collectionsPage(){
  const bx=(l,a,c)=>`<div class="stat-box"><small>${l}</small><b style="color:${c}">${a.length}</b><small style="margin-top:4px">${money(sumR(a))}</small></div>`;
  const waMsg=i=>'السلام عليكم '+i.c.name+'، تذكير بقسط فاتورة رقم '+i.inv+' بقيمة '+money(i.rem)+' ميعاده '+i.d.split('-').reverse().join('/')+'. شكراً لتعاملكم مع '+st.storeName;
  const rowsI=open.map(i=>{const sl=INST_SL[i.state],w=i.c.phone?waLink(i.c.phone,waMsg(i)):'';return `<tr><td>${esc(i.c.name)}</td><td>${i.inv}${i.n>1?' ('+i.k+'/'+i.n+')':''}</td><td>${i.d.split('-').reverse().join('/')}</td><td>${money(i.rem)}</td><td><span class="tag" style="background:${sl[1]}22;color:${sl[1]}">${sl[0]}${i.state==='overdue'?' '+(-i.days)+' يوم':''}</span></td><td>${w?'<a class="soft-btn" target="_blank" rel="noopener" href="'+esc(w)+'">تذكير واتساب</a>':''}</td></tr>`});
- const comm=cs.map(c=>{const it=instOf(c.id),done=it.filter(i=>i.state==='paid'||i.state==='late'),ok=done.filter(i=>i.state==='paid').length,G=creditGate(c.id),I=incentive(c.id);if(!it.length&&!(G.tot>0))return'';
-  return `<tr><td>${esc(c.name)}</td><td>${G.tot>0?G.pct+'٪':'—'}</td><td>${done.length?ok+' من '+done.length:'—'}</td><td>${I?'<b style="color:#2d8a5b">'+I.pct+'٪ ('+TIERN[I.tier]+')</b>':'—'}</td></tr>`}).filter(Boolean);
+ const comm=cs.map(c=>{const L=custClass(c.id),G=creditGate(c.id),I=incentive(c.id),cl=CLS[L.cls];
+  return `<tr><td>${esc(c.name)}</td><td><span class="tag" style="background:${cl[1]}22;color:${cl[1]}">${cl[0]}</span></td><td>${money(L.limit)}<br><small>${L.manual!==null?'يدوي':'تلقائي'}</small></td><td>${money(L.used)}</td><td>${money(L.avail)}</td><td>${G.tot>0?G.pct+'٪':'—'}</td><td>${L.done?L.ok+' من '+L.done:'—'}</td><td>${I?'<b style="color:#2d8a5b">'+I.pct+'٪</b>':'—'}</td><td>${isMgr()?'<button class="soft-btn" data-lim="'+esc(c.id)+'">تعديل الحد</button>':''}</td></tr>`});
+ const lc=LIMEDIT&&cs.find(c=>c.id===LIMEDIT),lcl=lc&&custClass(lc.id);
+ const limBox=lc?`<div class="note" style="border-color:#d99a37"><b>الحد الائتماني للعميل ${esc(lc.name)}</b> (التلقائي الآن ${money(lcl.auto)})<form id="f-lim"><div class="form-grid">${fld('الحد اليدوي بالجنيه (اتركه فارغاً للعودة للحساب التلقائي)','<input name="lim" type="number" min="0" step="1" value="'+(lcl.manual!==null?lcl.manual:'')+'">')}</div><p><button class="action-btn">حفظ</button> <button type="button" class="soft-btn" id="limcancel">إلغاء</button></p></form></div>`:'';
  el('installments-content').innerHTML=`<div class="module">${header('الأقساط والتحصيل','مواعيد السداد المتفق عليها، وتحصيل الأقساط، وخصم السداد المبكر')}
  <div class="stat-row">${bx('متأخرة',grp('overdue'),'#e25b63')}${bx('مستحقة اليوم',grp('today'),'#d99a37')}${bx('خلال 3 أيام',grp('soon'),'#d99a37')}${bx('قادمة',grp('upcoming'),'#2c80cb')}</div>
  ${cs.length?`<form id="f-coll"><div class="form-grid">${fld('العميل','<select name="c">'+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (مستحق ${money(custBal(c.id))})</option>`).join('')+'</select>')}${fld('المبلغ المسدد من الدين','<input name="amt" type="number" min="0.01" step="0.01" required>')}${fld('نوع السداد','<select name="period"><option>أسبوعي</option><option>شهري</option><option>سداد جزئي</option></select>')}${fld('رقم الفاتورة','<input name="invoice">')}</div>${st.earlyOn?'<label class="chk"><input type="checkbox" name="early" checked>تطبيق خصم السداد المبكر تلقائياً</label>':''}<div id="earlyp"></div><p><button class="action-btn">تسجيل التحصيل</button></p></form>`:'<div class="note">أضف عملاء أولاً.</div>'}
  <h3>الأقساط المطلوبة (الأقرب أولاً)</h3>${table(['العميل','الفاتورة','الموعد','المطلوب','الحالة',''],rowsI)}
- <h3>التزام العملاء والحوافز</h3>${table(['العميل','سدد من فواتيره الآجلة','أقساط في الميعاد','الحافز الحالي'],comm)}
+ <h3>تصنيف العملاء والحد الائتماني</h3>${limBox}${table(['العميل','التصنيف','الحد','عليه','المتاح','سدد من الآجل','أقساط في الميعاد','الحافز',''],comm)}
  <div class="note">التذكير داخل التطبيق: التنبيهات تظهر في الرئيسية وعند فتح التطبيق. لا يوجد إشعار على الموبايل والتطبيق مقفول، فاستخدم زر التذكير بالواتساب للعملاء.</div>
  <h3>سجل التحصيل</h3>${table(['التاريخ','العميل','المدفوع نقداً','خصم مبكر','نوع السداد','الفاتورة'],list.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.customer)}</td><td>${money(x.amount)}</td><td>${x.earlyDisc?money(x.earlyDisc):''}</td><td>${x.period}</td><td>${esc(x.invoice)}</td></tr>`))}</div>`;
+ {const CC=el('installments-content');CC.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{LIMEDIT=b.dataset.lim;collectionsPage();const f=el('f-lim');if(f)f.scrollIntoView({behavior:'smooth'})});
+  const fl=el('f-lim');if(fl){el('limcancel').onclick=()=>{LIMEDIT='';collectionsPage()};fl.onsubmit=e=>{e.preventDefault();const v=fl.elements.lim.value.trim(),cl=get(K.customers),c=cl.find(x=>x.id===LIMEDIT);if(!c)return;if(v!==''&&!(+v>=0))return toast('أدخل رقماً صحيحاً');if(v==='')delete c.limit;else c.limit=+v;put(K.customers,cl);LIMEDIT='';render();toast(v===''?'رجع الحد للحساب التلقائي':'تم حفظ الحد الائتماني')}}}
  const f=el('f-coll');if(!f)return;const E=f.elements;
  const pv=()=>{const box=el('earlyp');if(!box)return;const face=+E.amt.value;if(!st.earlyOn||!E.early||!E.early.checked||!(face>0)){box.innerHTML=face>0?'<div class="note">المطلوب نقداً: <b>'+money(face)+'</b></div>':'';return}
   const ec=earlyCalc(E.c.value,face);box.innerHTML=ec.disc>0?'<div class="note" style="border-color:#2d8a5b">🎁 سداد مبكر: '+ec.parts.map(p=>'قبل الميعاد بـ '+p.days+' يوم (فاتورة '+p.inv+') خصم '+p.pct+'٪').join('، ')+'<br>خصم <b>'+money(ec.disc)+'</b> — المطلوب نقداً <b>'+money(r2(face-ec.disc))+'</b></div>':'<div class="note">لا يوجد سداد مبكر على هذا المبلغ. المطلوب نقداً: <b>'+money(face)+'</b></div>'};
@@ -1128,6 +1163,10 @@ function vRun(raw,opts={}){
  if(/(راس المال|رأس المال|راسمال|راس مال)/.test(t)&&!/(\d)/.test(t)){
   if(!can('cash'))return vSay(vDeny());const C=cashHealth(),cb=get(K.customers).reduce((a,x)=>a+custBal(x.id),0),sb=get(K.suppliers).reduce((a,x)=>a+suppBal(x.id),0);
   return vSay('إجمالي رأس المال <b>'+vMoney(C.cash+C.inv+cb-sb)+'</b><br>الخزينة '+vMoney(C.cash)+' + البضاعة '+vMoney(C.inv)+' + مستحق العملاء '+vMoney(cb)+' − مستحق الموردين '+vMoney(sb))}
+ if(/(ايتمان|ائتمان|تصنيف)/.test(t)&&can('customers')){const cf=vFindCustomer(tk);
+  if(cf.c){const L=custClass(cf.c.id),cl=CLS[L.cls];return vSay('<b>'+esc(cf.c.name)+'</b>: تصنيفه <b>'+cl[0]+'</b>، حده الائتماني <b>'+vMoney(L.limit)+'</b> ('+(L.manual!==null?'يدوي':'تلقائي')+')، عليه '+vMoney(L.used)+' والمتاح '+vMoney(L.avail)+'.')}
+  const cs=get(K.customers);if(!cs.length)return vSay('لا يوجد عملاء بعد.');const n={new:0,ok:0,vip:0,watch:0};cs.forEach(c=>n[custClass(c.id).cls]++);
+  return vSay('<b>تصنيف العملاء:</b> ممتاز '+n.vip+' · عادي '+n.ok+' · جديد '+n.new+' · مراقبة '+n.watch+'.'+(n.watch?'<br>تحت المراقبة: '+cs.filter(c=>custClass(c.id).cls==='watch').map(c=>esc(c.name)).join('، '):''))}
  if(/(اقساط|قسط|متاخر|مواعيد)/.test(t)&&/(مين|كام|ايه|اعرض|وريني|عندي|فيه|في)/.test(t)&&!/(بيع|بع |فاتوره|تحصيل)/.test(t)){
   if(!can('customers'))return vSay(vDeny());const op=allInst().filter(i=>!i.paidOn&&['overdue','today','soon'].includes(i.state)).sort((a,b)=>a.d<b.d?-1:1);
   if(!op.length)return vSay('لا توجد أقساط متأخرة أو مستحقة خلال 3 أيام. 👍');
