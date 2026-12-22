@@ -263,7 +263,7 @@ body.va-open #vafab{display:none}
  <section id="staff" class="page"><div id="staff-content"></div></section>
  <section id="reports" class="page"><div id="reports-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.21-أ (تصفير التجربة)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.22-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -278,7 +278,10 @@ body.va-open #vafab{display:none}
 const K={cash:'rs5_cash',moves:'rs5_moves',products:'rs5_products',sales:'rs5_sales',customers:'rs5_customers',suppliers:'rs5_suppliers',purchases:'rs5_purchases',collections:'rs5_collections',expenses:'rs5_expenses',staff:'rs5_staff',returns:'rs5_returns',exchanges:'rs5_exchanges',payments:'rs5_payments',payroll:'rs5_payroll',settings:'rs5_settings',adj:'rs5_adj',cnt:'rs5_cnt',side:'rs5_side',plans:'rs5_plans'};
 const CACHE={};let DB=null,DL=null;
 const get=(k,d=[])=>{const v=CACHE[k];return v===undefined||v===null?d:JSON.parse(JSON.stringify(v))};
-const put=(k,v)=>{CACHE[k]=v;if(DB){DB.doc('kv/'+k).set({v}).catch(e=>toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة التخزين':e&&e.code==='invalid_argument'?'وصل هذا السجل للحد الأقصى للحجم، نزّل نسخة احتياطية':'تعذر الحفظ، حاول مرة أخرى'))}else{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let LOCALMODE=false,__mt=0;
+const mirrorSave=()=>{clearTimeout(__mt);__mt=setTimeout(()=>{try{localStorage.setItem('rs_mirror',JSON.stringify(CACHE))}catch{}},0)};
+const markDirty=k=>{try{const a=JSON.parse(localStorage.getItem('rs_dirty')||'[]');if(!a.includes(k)){a.push(k);localStorage.setItem('rs_dirty',JSON.stringify(a))}}catch{}};
+const put=(k,v)=>{CACHE[k]=v;mirrorSave();if(!DB)markDirty(k);if(DB){DB.doc('kv/'+k).set({v}).catch(e=>toast(e&&e.code==='quota_exceeded'?'امتلأت مساحة التخزين':e&&e.code==='invalid_argument'?'وصل هذا السجل للحد الأقصى للحجم، نزّل نسخة احتياطية':'تعذر الحفظ، حاول مرة أخرى'))}else{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
 const money=n=>(+n||0).toLocaleString('ar-EG')+' ج.م', esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function header(t,d){return `<div class="module-head"><div><h2>${t}</h2><p>${d}</p></div></div>`}
@@ -935,7 +938,7 @@ ${isMgr()?polForm(st)+resetBox():''}
   if(!(v.gatePct>=0&&v.gatePct<=100)||!(v.grace>=0&&v.grace<=30)||!(v.incRate>=0&&v.incRate<=100)||!(v.earlyRate>=0&&v.earlyRate<=50)||!(v.earlyMax>=0&&v.earlyMax<=50)||!(v.limBase>=0)||!(v.limMult>=0&&v.limMult<=10)||!(v.limMax>=v.limBase)||!(v.clsMin>=1&&v.clsMin<=20))return toast('تحقق من القيم المدخلة');
   if(![v.t1p,v.t2p,v.t3p].every(x=>x>=0&&x<=50)||!(v.t1m<=v.t2m&&v.t2m<=v.t3m))return toast('تحقق من الفئات: الحدود تصاعدية والنسب بين 0 و50');
   put(K.settings,{...get(K.settings,{}),...v});render();toast('تم حفظ سياسة الأجل والحوافز')}}
- bindPal();if(el('cloudOut'))el('cloudOut').onclick=()=>firebase.auth().signOut().then(()=>location.reload());el('themeBtn2').onclick=()=>setTheme(!document.body.classList.contains('dark'));
+ bindPal();if(el('cloudOut'))el('cloudOut').onclick=()=>firebase.auth().signOut().then(()=>{try{localStorage.removeItem('rs_user');localStorage.removeItem('rs_mirror');localStorage.removeItem('rs_dirty')}catch{}location.reload()});el('themeBtn2').onclick=()=>setTheme(!document.body.classList.contains('dark'));
  el('f-set').onsubmit=e=>{e.preventDefault();const E=e.target.elements,t=+E.t.value,mp=+E.mp.value,l=+E.l.value,lm=+E.lm.value,ld=+E.ld.value,lp=+E.lp.value;if(!(t>=0&&t<100)||!(mp>=1&&mp<=99)||!(l>=0)||!(lm>=1&&lm<=50)||!(ld>=7&&ld<=365)||!(lp>=1))return toast('تحقق من القيم المدخلة');put(K.settings,{...get(K.settings,{}),storeName:E.n.value.trim()||'روان ستور',taxRate:t,footer:E.f.value,low:l,minPct:mp,loyMax:lm,loyDays:ld,loyPts:lp});render();toast('تم حفظ الإعدادات')};
 }
 function purchasesPage(){
@@ -1574,8 +1577,9 @@ function startCloud(mk){
   const bad=e=>{started=false;
     if(e&&e.code==='permission-denied'){cloudMsg('هذا الحساب غير مصرح له بالدخول. اطلب من صاحب المحل إضافة بريدك.','<button class="cbtn" id="cloudOut2" type="button">تسجيل الخروج</button>');document.getElementById('cloudOut2').onclick=()=>firebase.auth().signOut().then(()=>location.reload())}
     else toast('انقطع الاتصال بقاعدة البيانات، أعد تحميل الصفحة')};
+  try{JSON.parse(localStorage.getItem('rs_dirty')||'[]').forEach(k=>{if(CACHE[k]!==undefined)DB.doc('kv/'+k).set({v:CACHE[k]})});localStorage.removeItem('rs_dirty')}catch{}
   DB.collection('kv').limit(200).onSnapshot(snap=>{
-    snap.docs.forEach(d=>{CACHE[d.id]=d.data().v});
+    snap.docs.forEach(d=>{CACHE[d.id]=d.data().v});mirrorSave();
     const typing=document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if(first||!typing){first=false;render()}
   },bad);
@@ -1583,16 +1587,17 @@ function startCloud(mk){
 (async()=>{
   initShell();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  try{const m=localStorage.getItem('rs_mirror');if(m&&localStorage.getItem('rs_user')){Object.assign(CACHE,JSON.parse(m));LOCALMODE=true;document.getElementById('cloud').hidden=true;render()}}catch{}
   const c=window.FIREBASE_CONFIG;
   if(!c||!c.apiKey||String(c.apiKey).startsWith('PASTE'))return cloudMsg('لم يتم إعداد Firebase بعد. اتبع الخطوات في ملف README ثم ضع المفاتيح في firebase-config.js.');
-  if(!window.firebase)return cloudMsg('تعذر تحميل مكتبة Firebase. تأكد من الاتصال بالإنترنت وأعد المحاولة.');
+  if(!window.firebase)return LOCALMODE?toast('تعمل الآن بنسخة محفوظة على الجهاز. الحفظ في السحابة بعد عودة الإنترنت'):cloudMsg('تعذر تحميل مكتبة Firebase. تأكد من الاتصال بالإنترنت وأعد المحاولة.');
   firebase.initializeApp(c);
   const fs=firebase.firestore();
   try{await fs.enablePersistence({synchronizeTabs:true})}catch{}
   const mk=makeDb(fs);
   firebase.auth().onAuthStateChanged(u=>{
-    if(!u){started=false;DB=null;return loginScreen()}
-    window.USER_EMAIL=u.email;document.getElementById('cloud').hidden=true;startCloud(mk)});
+    if(!u){if(LOCALMODE&&navigator.onLine===false){toast('بدون إنترنت: تعمل بنسخة محفوظة على الجهاز');return}started=false;DB=null;LOCALMODE=false;return loginScreen()}
+    window.USER_EMAIL=u.email;try{localStorage.setItem('rs_user',u.email)}catch{};document.getElementById('cloud').hidden=true;startCloud(mk)});
 })();
 </script>
 </body>
