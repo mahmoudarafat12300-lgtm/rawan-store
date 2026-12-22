@@ -263,7 +263,7 @@ body.va-open #vafab{display:none}
  <section id="staff" class="page"><div id="staff-content"></div></section>
  <section id="reports" class="page"><div id="reports-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.14-ب (الائتمان وتفصيل رأس المال)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.21-أ (تصفير التجربة)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -902,6 +902,12 @@ function staffPage(){
 }
 
 /* ===== settings ===== */
+function resetBox(){return `<h3>تصفير بيانات التجربة (للمدير فقط)</h3><form id="f-reset"><div class="note" style="border-color:#e25b63"><b>تنبيه:</b> ده بيمسح كل الأصناف والمبيعات والفواتير والمصروفات والخزينة والأقساط والحصالة والجرد ويرجّع كل الأرقام صفر. <b>لا يمكن التراجع</b>. هيتم تنزيل نسخة احتياطية قبل المسح. الإعدادات والمستخدمين والسياسة بتفضل زي ما هي.</div>
+ <label class="chk"><input type="checkbox" name="cs" checked>امسح العملاء والموردين كمان</label>
+ <div class="form-grid">${fld('اكتب كلمة «تصفير» للتأكيد','<input name="w" autocomplete="off" placeholder="تصفير">')}</div><p><button class="action-btn" style="background:#e25b63">تنزيل نسخة ثم تصفير كل البيانات</button></p></form>`}
+async function doReset(withCS){const keys=['moves','products','sales','purchases','collections','expenses','returns','exchanges','payments','payroll','adj','cnt','side','plans'];if(withCS)keys.push('customers','suppliers');
+ if(!(await backupDemo()))return toast('لم يتم تنزيل النسخة الاحتياطية فتم إلغاء التصفير حفاظاً على بياناتك');
+ put(K.cash,0);keys.forEach(k=>put(K[k],[]));CART=[];SF={kind:'نقدي',dtype:'amt',sd:true,st:true};INVVIEW=0;render();showPage('home');toast('تم تصفير البيانات. ابدأ بتسجيل البضاعة')}
 function polForm(st){const ck=b=>b?' checked':'',nm=(n,v,mn,mx,sp)=>'<input name="'+n+'" type="number" min="'+mn+'" max="'+mx+'" step="'+(sp||1)+'" value="'+esc(v)+'" required>';
  return `<h3>سياسة الأجل والحوافز (للمدير فقط)</h3><form id="f-pol"><div class="note">كل النسب هنا تتحكم فيها أنت، والنظام يطبّقها تلقائياً.</div><div class="form-grid">
  ${fld('منع فاتورة آجل جديدة قبل سداد نسبة من الفواتير السابقة','<label class="chk"><input type="checkbox" name="gateOn"'+ck(st.gateOn)+'>مفعّل</label>')}${fld('نسبة السداد المطلوبة ٪ (من إجمالي الفواتير الآجلة السابقة)',nm('gatePct',st.gatePct,0,100))}${fld('مهلة سماح بعد الموعد (أيام) قبل اعتبار القسط متأخراً',nm('grace',st.grace,0,30))}
@@ -918,11 +924,12 @@ function settingsPage(){
  el('settings-content').innerHTML=`<div class="module">${header('الإعدادات','اسم المحل والضريبة والنسخ الاحتياطي والمظهر')}
  <form id="f-set"><div class="form-grid">${fld('اسم المحل على الفاتورة','<input name="n" value="'+esc(st.storeName)+'" required>')}${fld('نسبة الضريبة % (تضاف فوق السعر، 0 = بدون)','<input name="t" type="number" min="0" max="99" step="0.01" value="'+esc(st.taxRate)+'" required>')}${fld('عبارة أسفل الفاتورة','<input name="f" value="'+esc(st.footer)+'">')}${fld('الحد الأدنى للخزينة (٪ من قيمة البضاعة المتوفرة)','<input name="mp" type="number" min="1" max="99" step="1" value="'+esc(st.minPct)+'" required>')}${fld('حد تنبيه نفاد الصنف (قطع)','<input name="l" type="number" min="0" step="1" value="'+esc(st.low)+'" required>')}${fld('أقصى خصم ولاء %','<input name="lm" type="number" min="1" max="50" step="1" value="'+esc(st.loyMax)+'" required>')}${fld('فترة احتساب الولاء (أيام)','<input name="ld" type="number" min="7" max="365" step="1" value="'+esc(st.loyDays)+'" required>')}${fld('كل كم جنيه = نقطة ولاء','<input name="lp" type="number" min="1" step="1" value="'+esc(st.loyPts)+'" required>')}</div><p><button class="action-btn">حفظ الإعدادات</button></p></form>
  <div class="note">اسأل محاسبك عن نسبة الضريبة المناسبة وما يجب إظهاره في الفاتورة قبل الاعتماد.</div>
-${isMgr()?polForm(st):''}
+${isMgr()?polForm(st)+resetBox():''}
  ${window.USER_EMAIL?'<div class="note">الحساب السحابي: <b>'+esc(window.USER_EMAIL)+'</b> <button class="soft-btn" id="cloudOut" type="button">تسجيل الخروج</button></div>':''}
  <h3>ألوان التطبيق</h3><div class="swgrid" id="swgrid">${palHTML()}</div>
  <div class="note" style="margin:10px 0"><b>عن التطبيق</b><br>RAWAN STORE PRO<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br><small>© محمود عرفات ونورهان أحمد علي</small></div>
  <p><button class="soft-btn" id="themeBtn2">تبديل الوضع الليلي</button> <button class="soft-btn" onclick="backupDemo()">تنزيل نسخة احتياطية</button></p></div>`;
+ {const rf=el('f-reset');if(rf)rf.onsubmit=e=>{e.preventDefault();if(!isMgr())return;if(rf.elements.w.value.trim()!=='تصفير')return toast('اكتب كلمة تصفير للتأكيد');doReset(rf.elements.cs.checked)}}
  {const pf=el('f-pol');if(pf)pf.onsubmit=e=>{e.preventDefault();const g=n=>pf.elements[n],num=n=>+g(n).value;
   const v={gateOn:g('gateOn').checked,gatePct:num('gatePct'),grace:num('grace'),incOn:g('incOn').checked,incRate:num('incRate'),t1m:num('t1m'),t1p:num('t1p'),t2m:num('t2m'),t2p:num('t2p'),t3m:num('t3m'),t3p:num('t3p'),earlyOn:g('earlyOn').checked,earlyRate:num('earlyRate'),earlyMax:num('earlyMax'),limOn:g('limOn').checked,limBase:num('limBase'),limMult:num('limMult'),limMax:num('limMax'),clsMin:num('clsMin')};
   if(!(v.gatePct>=0&&v.gatePct<=100)||!(v.grace>=0&&v.grace<=30)||!(v.incRate>=0&&v.incRate<=100)||!(v.earlyRate>=0&&v.earlyRate<=50)||!(v.earlyMax>=0&&v.earlyMax<=50)||!(v.limBase>=0)||!(v.limMult>=0&&v.limMult<=10)||!(v.limMax>=v.limBase)||!(v.clsMin>=1&&v.clsMin<=20))return toast('تحقق من القيم المدخلة');
@@ -1519,7 +1526,7 @@ function render(){gate();LY=loyaltyData();initVA();
  reportsPage();
  settingsPage();homePage();applyPerms();
 }
-async function backupDemo(){const o={};Object.entries(K).forEach(([k,v])=>o[k]=get(v,k==='cash'?0:[]));if(!DL)return toast('التنزيل غير متاح في هذا العرض');try{await DL.save({filename:'rawan-store-backup.json',data:JSON.stringify(o,null,2)})}catch(e){if(e.code!=='declined')toast('تعذر تنزيل الملف')}}
+async function backupDemo(){const o={};Object.entries(K).forEach(([k,v])=>o[k]=get(v,k==='cash'?0:[]));if(!DL)return toast('التنزيل غير متاح في هذا العرض');try{await DL.save({filename:'rawan-store-backup.json',data:JSON.stringify(o,null,2)});return true}catch(e){if(e.code!=='declined')toast('تعذر تنزيل الملف');return false}}
 function showPage(id){if(!can(PAGE_PERM[id])){toast('ليس لديك صلاحية لهذه الصفحة');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));document.getElementById(id)?.classList.add('active');const nv=document.querySelector('.nav[data-page="'+id+'"]');nv?.classList.add('active');document.querySelectorAll('.tab[data-go]').forEach(t=>t.classList.toggle('on',t.dataset.go===id));if(nv){const c=nv.cloneNode(true);c.querySelectorAll('.ico,.chev').forEach(x=>x.remove());const cp=document.getElementById('crumbP');if(cp)cp.textContent=' / '+c.textContent.trim()}document.body.classList.remove('menu-open');window.scrollTo(0,0);if(!window.__popping)try{const cur=history.state&&history.state.p;if(cur!==id)history.pushState({p:id},'')}catch{}}
 /* زر الرجوع: يرجع للصفحة السابقة بدل الخروج من التطبيق */
 (function(){try{history.replaceState({p:'exit'},'');history.pushState({p:'home'},'')}catch{return}
