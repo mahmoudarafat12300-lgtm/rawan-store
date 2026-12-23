@@ -263,7 +263,7 @@ body.va-open #vafab{display:none}
  <section id="staff" class="page"><div id="staff-content"></div></section>
  <section id="reports" class="page"><div id="reports-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.22-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.23-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -941,21 +941,43 @@ ${isMgr()?polForm(st)+resetBox():''}
  bindPal();if(el('cloudOut'))el('cloudOut').onclick=()=>firebase.auth().signOut().then(()=>{try{localStorage.removeItem('rs_user');localStorage.removeItem('rs_mirror');localStorage.removeItem('rs_dirty')}catch{}location.reload()});el('themeBtn2').onclick=()=>setTheme(!document.body.classList.contains('dark'));
  el('f-set').onsubmit=e=>{e.preventDefault();const E=e.target.elements,t=+E.t.value,mp=+E.mp.value,l=+E.l.value,lm=+E.lm.value,ld=+E.ld.value,lp=+E.lp.value;if(!(t>=0&&t<100)||!(mp>=1&&mp<=99)||!(l>=0)||!(lm>=1&&lm<=50)||!(ld>=7&&ld<=365)||!(lp>=1))return toast('تحقق من القيم المدخلة');put(K.settings,{...get(K.settings,{}),storeName:E.n.value.trim()||'روان ستور',taxRate:t,footer:E.f.value,low:l,minPct:mp,loyMax:lm,loyDays:ld,loyPts:lp});render();toast('تم حفظ الإعدادات')};
 }
+let PLINES=[],PVIEW='';
 function purchasesPage(){
  const list=get(K.purchases),ok=get(K.products).length>0&&get(K.suppliers).length>0;
- el('purchases-content').innerHTML=`<div class="module">${header('المشتريات','كل فاتورة شراء تضيف للمخزون، وما دفعته يخرج من الخزينة، والباقي يسجل على حساب المورد')}
- ${ok?`<form id="f-purchases"><div class="form-grid">${fld('المورد','<select name="s">'+partyOpts('suppliers',false)+'</select>')}${fld('رقم الفاتورة','<input name="invoice">')}${fld('الصنف','<select name="p">'+prodOpts()+'</select>')}${fld('الكمية','<input name="qty" type="number" min="1" step="1" required>')}${fld('تكلفة القطعة','<input name="cost" type="number" min="0" step="0.01" required>')}${fld('المدفوع الآن (0 = آجل بالكامل)','<input name="paid" type="number" min="0" step="0.01" value="0" required>')}</div><p><button class="action-btn">حفظ فاتورة الشراء</button></p></form>`:'<div class="note">أضف مورداً وصنفاً أولاً.</div>'}
- <h3>سجل المشتريات</h3>${table(['التاريخ','المورد','الفاتورة','الصنف','الكمية','القيمة','المدفوع','المتبقي','المرتجع'],list.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.supplier)}</td><td>${esc(x.invoice)}</td><td>${esc(x.name)}</td><td>${x.qty}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(x.total-x.paid)}</td><td>${retQty(x.id)||''}</td></tr>`))}</div>`;
+ const grp={};list.forEach(x=>{const g=x.gid||x.id;(grp[g]=grp[g]||[]).push(x)});
+ const inv=Object.values(grp).map(r=>({g:r[0].gid||r[0].id,rows:r,date:r[0].date,sup:r[0].supplier,no:r[0].invoice,desc:r[0].desc||'',total:r2(r.reduce((t,x)=>t+x.total,0)),paid:r2(r.reduce((t,x)=>t+x.paid,0))}));
+ const today=iso();
+ el('purchases-content').innerHTML=`<div class="module">${header('فواتير الموردين','كل عملية شراء فاتورة مستقلة: رقم وتاريخ وأصناف وإجمالي، وتتم مطابقتها قبل الحفظ، وما تدفعه يخرج من الخزينة والباقي أجل على المورد')}
+ ${ok?`<form id="f-purchases"><div class="form-grid">${fld('المورد','<select name="s">'+partyOpts('suppliers',false)+'</select>')}${fld('رقم فاتورة المورد','<input name="invoice" required>')}${fld('تاريخ الشراء','<input name="d" type="date" value="'+today+'" max="'+today+'" required>')}${fld('تعريف الفاتورة (وصف مختصر)','<input name="desc" placeholder="مثال: بضاعة الشتاء - شحنة 2">')}</div>
+ <h3>أصناف الفاتورة</h3><div class="form-grid">${fld('الصنف','<select name="p">'+prodOpts()+'</select>')}${fld('الكمية','<input name="qty" type="number" min="1" step="1">')}${fld('تكلفة القطعة','<input name="cost" type="number" min="0" step="0.01">')}</div><p><button type="button" class="soft-btn" id="pl-add">+ إضافة الصنف للفاتورة</button></p><div id="pl-lines"></div>
+ <div class="form-grid">${fld('إجمالي الفاتورة كما في ورقة المورد','<input name="decl" type="number" min="0" step="0.01" required>')}${fld('المدفوع الآن (0 = آجل بالكامل)','<input name="paid" type="number" min="0" step="0.01" value="0" required>')}${fld('ميعاد السداد المتفق عليه (اختياري)','<input name="due" type="date" min="'+today+'">')}</div><p><button class="action-btn">مراجعة ومطابقة الفاتورة</button></p></form><div id="pl-review"></div>`:'<div class="note">أضف مورداً وصنفاً أولاً.</div>'}
+ <h3>سجل فواتير الشراء</h3>${table(['التاريخ','المورد','الفاتورة','التعريف','القيمة','المدفوع','الأجل','تفاصيل'],inv.map(i=>`<tr><td>${esc(i.date)}</td><td>${esc(i.sup)}</td><td>${esc(i.no)}</td><td>${esc(i.desc)}</td><td>${money(i.total)}</td><td>${money(i.paid)}</td><td>${money(r2(i.total-i.paid))}</td><td><button class="soft-btn" data-pv="${esc(i.g)}">${PVIEW===i.g?'إخفاء':'عرض'}</button></td></tr>`+(PVIEW===i.g?`<tr><td colspan="8"><small>${i.rows.map(x=>esc(x.name)+' × '+x.qty+' × '+money(x.cost)+(retQty(x.id)?' (مرتجع '+retQty(x.id)+')':'')).join('<br>')}${i.rows[0].due?'<br>ميعاد السداد: '+i.rows[0].due.split('-').reverse().join('/'):''}</small></td></tr>`:'')))}</div>`;
+ el('purchases-content').querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{PVIEW=PVIEW===b.dataset.pv?'':b.dataset.pv;purchasesPage()});
  const f=el('f-purchases');if(!f)return;const E=f.elements;
+ const lt=()=>r2(PLINES.reduce((t,l)=>t+l.qty*l.cost,0));
+ const draw=()=>{el('pl-lines').innerHTML=PLINES.length?table(['الصنف','الكمية','التكلفة','القيمة',''],PLINES.map((l,i)=>`<tr><td>${esc(l.name)}</td><td>${l.qty}</td><td>${money(l.cost)}</td><td>${money(r2(l.qty*l.cost))}</td><td><button type="button" class="soft-btn" data-rl="${i}">حذف</button></td></tr>`))+'<div class="note">مجموع الأصناف: <b>'+money(lt())+'</b></div>':'';
+  el('pl-lines').querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{PLINES.splice(+b.dataset.rl,1);el('pl-review').innerHTML='';draw()})};draw();
  const fill=()=>{const p=findP(E.p.value);if(p){E.cost.value=p.cost??'';if(p.supplierId&&[...E.s.options].some(o=>o.value===p.supplierId))E.s.value=p.supplierId}};E.p.onchange=fill;fill();
- f.onsubmit=e=>{e.preventDefault();const ps=get(K.products),p=ps.find(x=>x.id===E.p.value),q=+E.qty.value,cost=+E.cost.value,paid=+E.paid.value,sup=get(K.suppliers).find(x=>x.id===E.s.value);
-  if(!p||!sup)return toast('اختر المورد والصنف');if(!Number.isInteger(q)||q<=0)return toast('الكمية يجب أن تكون عدداً صحيحاً أكبر من صفر');if(!(cost>=0))return toast('تكلفة القطعة غير صحيحة');
-  const total=r2(q*cost);if(!(paid>=0)||paid>total)return toast('المدفوع يجب أن يكون بين صفر وقيمة الفاتورة');
-  if(paid>cashBal())return toast('رصيد الخزينة غير كافٍ للمبلغ المدفوع');
-  const old=+p.qty||0;p.cost=old>0?r2((old*(+p.cost||0)+q*cost)/(old+q)):cost;p.qty=old+q;put(K.products,ps);
-  if(paid>0)cashQuiet('سحب',paid,'مشتريات',sup.name);
-  const l=get(K.purchases);l.unshift({id:uid(),date:new Date().toLocaleDateString('ar-EG'),sid:sup.id,supplier:sup.name,invoice:E.invoice.value,pid:p.id,name:pLabel(p),qty:q,cost,total,paid});put(K.purchases,l);
-  render();toast('تم حفظ فاتورة الشراء');};
+ el('pl-add').onclick=()=>{const p=get(K.products).find(x=>x.id===E.p.value),q=+E.qty.value,c=+E.cost.value;
+  if(!p)return toast('اختر الصنف');if(!Number.isInteger(q)||q<=0)return toast('الكمية يجب أن تكون عدداً صحيحاً أكبر من صفر');if(!(c>=0)||E.cost.value==='')return toast('تكلفة القطعة غير صحيحة');
+  const ex=PLINES.find(l=>l.pid===p.id&&l.cost===c);if(ex)ex.qty+=q;else PLINES.push({pid:p.id,name:pLabel(p),qty:q,cost:c});
+  E.qty.value='';el('pl-review').innerHTML='';draw()};
+ f.onsubmit=e=>{e.preventDefault();const sup=get(K.suppliers).find(x=>x.id===E.s.value),no=E.invoice.value.trim(),decl=+E.decl.value,paid=+E.paid.value,d=E.d.value,due=E.due.value;
+  if(!sup)return toast('اختر المورد');if(!no)return toast('أدخل رقم فاتورة المورد');if(!PLINES.length)return toast('أضف صنفاً واحداً على الأقل للفاتورة');
+  if(get(K.purchases).some(x=>x.sid===sup.id&&String(x.invoice).trim()===no))return toast('رقم الفاتورة مسجل من قبل لنفس المورد');
+  if(!d||d>iso())return toast('تاريخ الشراء غير صحيح');if(due&&due<d)return toast('ميعاد السداد قبل تاريخ الشراء');
+  const total=lt(),diff=r2(total-decl);
+  if(!(decl>=0)||E.decl.value==='')return toast('أدخل إجمالي الفاتورة من ورقة المورد');
+  if(!(paid>=0)||paid>total)return toast('المدفوع يجب أن يكون بين صفر وقيمة الفاتورة');
+  const rest=r2(total-paid),rv=el('pl-review');
+  rv.innerHTML=`<div class="note" style="border-color:${diff===0?'#2d8a5b':'#e25b63'}"><b>مراجعة الفاتورة قبل الحفظ</b><br>المورد: ${esc(sup.name)} · فاتورة رقم ${esc(no)} · ${d.split('-').reverse().join('/')}${E.desc.value?'<br>'+esc(E.desc.value):''}<br>عدد الأصناف: ${PLINES.length} · مجموع الكميات: ${PLINES.reduce((t,l)=>t+l.qty,0)}<br>مجموع الأصناف: <b>${money(total)}</b> · إجمالي ورقة المورد: <b>${money(decl)}</b><br>${diff===0?'✅ الفاتورة مطابقة':'⚠️ لا تطابق: الفرق '+money(Math.abs(diff))+(diff>0?' (الأصناف أكبر من الورقة)':' (الورقة أكبر من الأصناف)')+' — صحح الأصناف أو الإجمالي'}<br>المدفوع الآن: <b>${money(paid)}</b> · الأجل على المورد: <b>${money(rest)}</b>${due?' · ميعاد '+due.split('-').reverse().join('/'):''}<br>رصيد الخزينة بعد الدفع: ${money(r2(cashBal()-paid))}${paid>cashBal()?' <b style="color:#e25b63">(غير كافٍ)</b>':''}</div>${diff===0&&paid<=cashBal()?'<p><button type="button" class="action-btn" id="pl-ok">تأكيد وحفظ الفاتورة</button></p>':''}`;
+  const ok=el('pl-ok');if(!ok)return;
+  ok.onclick=()=>{ok.disabled=true;const ps=get(K.products),gid=uid(),rows=[];let left=paid;
+   PLINES.forEach((l,i)=>{const p=ps.find(x=>x.id===l.pid);if(!p)return;const old=+p.qty||0;p.cost=old>0?r2((old*(+p.cost||0)+l.qty*l.cost)/(old+l.qty)):l.cost;p.qty=old+l.qty;
+    const t=r2(l.qty*l.cost),pd=i===PLINES.length-1?r2(left):Math.min(t,r2(total>0?paid*t/total:0));left=r2(left-pd);
+    rows.push({id:uid(),gid,date:new Date(d+'T12:00:00').toLocaleDateString('ar-EG'),d,sid:sup.id,supplier:sup.name,invoice:no,desc:E.desc.value.trim(),due:due||'',pid:p.id,name:l.name,qty:l.qty,cost:l.cost,total:t,paid:pd})});
+   put(K.products,ps);if(paid>0)cashQuiet('سحب',paid,'مشتريات',sup.name+' · فاتورة '+no);
+   const l=get(K.purchases);rows.slice().reverse().forEach(r=>l.unshift(r));put(K.purchases,l);PLINES=[];render();toast('تم حفظ فاتورة الشراء '+no)}};
 }
 let LIMEDIT='';
 const INST_SL={overdue:['متأخر','#e25b63'],today:['مستحق اليوم','#d99a37'],soon:['خلال 3 أيام','#d99a37'],upcoming:['قادم','#2c80cb'],paid:['سُدد في ميعاده','#2d8a5b'],late:['سُدد متأخراً','#b47b25']};
