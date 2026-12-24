@@ -258,6 +258,61 @@ body.ui2 .welcome h1{font-weight:900;letter-spacing:-.6px}
 @media(prefers-reduced-transparency:reduce){body.ui2{--g-bg:hsl(0 0% 100% / .96)}body.ui2.dark{--g-bg:hsl(var(--h) 45% 14% / .97)}}
 @media(prefers-reduced-motion:reduce){body.ui2 .page.active{animation:none}.cc-tile:hover,body.ui2 .metric:hover{transform:none}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+/* ===== تعميم الواجهة العصرية على كل البنود ===== */
+body.ui2 .module-head{display:flex;align-items:center;gap:13px;margin-bottom:6px}
+body.ui2 .module-head>div{min-width:0}
+body.ui2 .module-head h2{font-weight:900;letter-spacing:-.4px}
+body.ui2 .module h3,body.ui2 .subhead{display:flex;align-items:center;gap:9px}
+body.ui2 .module h3:before,body.ui2 .subhead:before{content:"";width:5px;height:18px;border-radius:99px;background:linear-gradient(180deg,hsl(var(--ha) 85% 62%),hsl(calc(var(--ha) + 40) 85% 52%));box-shadow:0 2px 8px hsl(var(--ha) 80% 50% / .45);flex:none}
+body.ui2 .tag{background:hsl(var(--ha) 80% 55% / .14);border:1px solid hsl(var(--ha) 80% 55% / .28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:3px 10px}
+body.ui2 .data-table-wrap{background:var(--g-bg);border:1px solid var(--g-brd);box-shadow:var(--g-sh);padding:2px}
+body.ui2 .data-table td,body.ui2 .data-table th{border-color:hsl(var(--ha) 40% 50% / .1)}
+body.ui2 .data-table tbody tr:nth-child(even) td{background:hsl(var(--ha) 60% 50% / .035)}
+body.ui2 .stat-box,body.ui2 .cc-stat{position:relative;overflow:hidden}
+body.ui2 .stat-box:before,body.ui2 .cc-stat:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,hsl(var(--ha) 85% 60%),hsl(calc(var(--ha) + 60) 85% 60%));opacity:.85}
+body.ui2 .note{border-radius:18px}
+body.ui2 .module p{color:var(--muted)}
+body.ui2 .field label{letter-spacing:.2px}
+body.ui2 input[type=checkbox]{accent-color:hsl(var(--ha) 75% 50%);width:18px;height:18px}
+body.ui2 .chk{border-radius:12px}
+body.ui2 .permgrid label{border-radius:12px;padding:0 6px}
+body.ui2 .soft-btn:hover{background:hsl(var(--ha) 80% 60% / .12);border-color:hsl(var(--ha) 70% 55% / .5)}
+body.ui2 .soft-btn:active,body.ui2 .cc-tile:active{transform:scale(.97)}
+body.ui2 .action-btn{background:linear-gradient(135deg,hsl(var(--ha) 85% 58%),hsl(calc(var(--ha) + 32) 80% 46%));border:1px solid rgb(255 255 255 / .4)}
+body.ui2 select{background-image:none}
+/* المساعد */
+body.ui2 #vasheet{background:var(--g-bg);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--g-brd);box-shadow:0 -16px 50px rgb(0 0 0 / .28);border-radius:26px 26px 0 0}
+@media(min-width:761px){body.ui2 #vasheet{border-radius:26px}}
+body.ui2 .vahead{border-bottom-color:hsl(var(--ha) 40% 50% / .15)}
+body.ui2 .vm{border-radius:18px;box-shadow:0 2px 10px rgb(0 0 0 / .05)}
+body.ui2 .vm.me{background:linear-gradient(135deg,hsl(var(--ha) 85% 58%),hsl(calc(var(--ha) + 32) 80% 46%));color:#fff}
+body.ui2 .vm.bot{background:hsl(0 0% 100% / .55);border:1px solid var(--g-brd)}body.ui2.dark .vm.bot{background:hsl(0 0% 100% / .07)}
+body.ui2 #vainp{border-radius:999px;background:hsl(0 0% 100% / .55);border:1px solid var(--g-brd);padding:0 16px}body.ui2.dark #vainp{background:hsl(0 0% 100% / .07)}
+body.ui2 #vamic{background:linear-gradient(145deg,hsl(var(--ha) 85% 62%),hsl(calc(var(--ha) + 32) 80% 46%));color:#fff;border:1px solid rgb(255 255 255 / .5);box-shadow:inset 0 1px 0 rgb(255 255 255 / .6),0 6px 14px hsl(var(--ha) 80% 40% / .35)}
+body.ui2 #vamic.on{background:#e25b63}
+/* الدخول */
+body.ui2 #login{background:radial-gradient(900px 600px at 80% 0%,hsl(var(--ha) 85% 40% / .75),transparent 60%),radial-gradient(800px 600px at 0% 100%,hsl(calc(var(--ha) + 70) 80% 38% / .7),transparent 60%),hsl(var(--h) 70% 8%)}
+body.ui2 .logbox{background:hsl(0 0% 100% / .14);color:#fff;border:1px solid rgb(255 255 255 / .28);border-radius:28px;box-shadow:0 24px 70px rgb(0 0 0 / .45);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+body.ui2 .logbox p{color:rgb(255 255 255 / .72)}
+body.ui2 .logbox input,body.ui2 .logbox select{background:hsl(0 0% 100% / .16);border:1px solid rgb(255 255 255 / .3);color:#fff;border-radius:14px}
+body.ui2 .logbox input::placeholder{color:rgb(255 255 255 / .6)}
+body.ui2 .logbox option{color:#111}
+/* الألوان والقوائم المنسدلة */
+body.ui2 .palmenu{background:var(--g-bg);border:1px solid var(--g-brd);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:20px}
+/* الأقسام الرئيسية الأخرى */
+body.ui2 .panel-title b,body.ui2 .section-head h3{font-weight:900}
+body.ui2 .alert{background:var(--g-bg);border:1px solid var(--g-brd);border-radius:16px}
+body.ui2 .bottom{border-radius:18px;box-shadow:var(--g-sh)}
+body.ui2 .shortcut{border-radius:18px;background:var(--g-bg);border:1px solid var(--g-brd);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.ui2 .scrim{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+body.ui2 ::-webkit-scrollbar{width:8px;height:8px}body.ui2 ::-webkit-scrollbar-thumb{background:hsl(var(--ha) 50% 50% / .35);border-radius:99px}
+@media(prefers-reduced-transparency:reduce){body.ui2 .logbox{background:hsl(var(--h) 60% 14%)}body.ui2 #vasheet{background:var(--fieldbg)}}
+
+body.ui2 #cloud{background:radial-gradient(900px 600px at 80% 0%,hsl(var(--ha) 85% 40% / .75),transparent 60%),radial-gradient(800px 600px at 0% 100%,hsl(calc(var(--ha) + 70) 80% 38% / .7),transparent 60%),hsl(var(--h) 70% 8%)}
+body.ui2 .cbox{background:hsl(0 0% 100% / .14);color:#fff;border:1px solid rgb(255 255 255 / .28);border-radius:30px;box-shadow:0 24px 70px rgb(0 0 0 / .45);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+body.ui2 .cbox p{color:rgb(255 255 255 / .78)}
+body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--ha) 85% 58%),hsl(calc(var(--ha) + 32) 80% 46%));border:1px solid rgb(255 255 255 / .4);box-shadow:0 10px 24px hsl(var(--ha) 80% 35% / .5)}
+@media(prefers-reduced-transparency:reduce){body.ui2 .cbox{background:hsl(var(--h) 60% 14%)}}
 
 #cloud{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:radial-gradient(500px 300px at 80% 0%,hsl(var(--ha) 60% 40% / .35),transparent 70%),hsl(var(--h) 80% 9%)}#cloud[hidden]{display:none}
 .cbox{width:min(380px,100%);background:#fff;color:#172f4d;border-radius:22px;padding:28px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 70px #0008}
@@ -332,7 +387,7 @@ body.ui2 .welcome h1{font-weight:900;letter-spacing:-.6px}
  <section id="staff" class="page"><div id="staff-content"></div></section>
  <section id="reports" class="page"><div id="reports-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.24-ب (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.24-ج (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -1718,6 +1773,10 @@ function ccDrawRes(){
  box.innerHTML=CCR.map((r,i)=>`<button type="button" class="cc-row${i===CCI?' on':''}" data-i="${i}">${gi(r.i)}<span>${esc(r.t)}${r.s?'<small>'+esc(r.s)+'</small>':''}</span></button>`).join('');
  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ccRun(+b.dataset.i))}
 function ccRun(i){const r=CCR[i];if(!r)return;if(r.id!=='ask')ccBump(r.id);CCQ='';CCI=0;const q=el('ccq');if(q)q.value='';ccDrawRes();try{r.run()}catch(e){toast('تعذر تنفيذ الأمر')}}
+try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
+function uiDecorate(){
+ document.querySelectorAll('.page').forEach(pg=>{const id=pg.id;if(id==='home'||id==='cmd')return;const h=pg.querySelector('.module-head');if(h&&!h.querySelector(':scope>.gi'))h.insertAdjacentHTML('afterbegin',gi(id,'lg'))});
+}
 function cmdPage(){
  const root=el('cmd-content');if(!root)return;
  const u=ccUse(),acts=ccActions().filter(a=>a.id!=='dark'&&a.id!=='ui'||true).sort((a,b)=>(u[b.id]||0)-(u[a.id]||0));
@@ -1756,7 +1815,7 @@ function render(){gate();LY=loyaltyData();initVA();
  staffPage();
  suppliersExtra();
  reportsPage();
- settingsPage();homePage();cmdPage();applyPerms();
+ settingsPage();homePage();cmdPage();uiDecorate();applyPerms();
 }
 async function backupDemo(){const o={};Object.entries(K).forEach(([k,v])=>o[k]=get(v,k==='cash'?0:[]));if(!DL)return toast('التنزيل غير متاح في هذا العرض');try{await DL.save({filename:'rawan-store-backup.json',data:JSON.stringify(o,null,2)});return true}catch(e){if(e.code!=='declined')toast('تعذر تنزيل الملف');return false}}
 function showPage(id){if(!can(PAGE_PERM[id])){toast('ليس لديك صلاحية لهذه الصفحة');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));document.getElementById(id)?.classList.add('active');const nv=document.querySelector('.nav[data-page="'+id+'"]');nv?.classList.add('active');document.querySelectorAll('.tab[data-go]').forEach(t=>t.classList.toggle('on',t.dataset.go===id));if(nv){const c=nv.cloneNode(true);c.querySelectorAll('.ico,.chev,.gi').forEach(x=>x.remove());const cp=document.getElementById('crumbP');if(cp)cp.textContent=' / '+c.textContent.trim()}document.body.classList.remove('menu-open');window.scrollTo(0,0);if(!window.__popping)try{const cur=history.state&&history.state.p;if(cur!==id)history.pushState({p:id},'')}catch{}}
