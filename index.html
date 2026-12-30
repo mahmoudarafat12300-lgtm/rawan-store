@@ -333,6 +333,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
   <button class="nav" data-page="sales"><span class="ico">▣</span>المبيعات</button>
   <button class="nav" data-page="returns"><span class="ico">↩</span>المرتجعات</button>
   <button class="nav" data-page="exchange"><span class="ico">⇄</span>الاستبدال</button>
+  <button class="nav" data-page="pfind"><span class="ico">🔎</span>بحث الأصناف والأسعار</button>
   <button class="nav" data-page="stock"><span class="ico">▦</span>المخزون</button>
   <button class="nav" data-page="depts"><span class="ico">◫</span>الأقسام والنواقص</button>
   <button class="nav" data-page="inventory"><span class="ico">☑</span>الجرد</button>
@@ -393,9 +394,10 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="depts" class="page"><div id="depts-content"></div></section>
  <section id="close" class="page"><div id="close-content"></div></section>
  <section id="audit" class="page"><div id="audit-content"></div></section>
+ <section id="pfind" class="page"><div id="pfind-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.30-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.30-ب (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -789,7 +791,7 @@ const ST=()=>({storeName:'روان ستور',taxRate:0,footer:'شكراً لتع
 const sUnit=d=>r2(d.total/d.qty);
 const PERMS=[['sell','إنشاء فواتير البيع'],['discount','تطبيق الخصم'],['returns','المرتجعات والاستبدال'],['stock','المخزون'],['purchases','المشتريات والموردين'],['customers','العملاء والتحصيل'],['cash','الخزينة والمصاريف'],['reports','التقارير والأرباح'],['staff','الموظفون والرواتب'],['settings','الإعدادات']];
 const ROLE_DEF={'مدير':PERMS.map(x=>x[0]),'كاشير':['sell','returns','stock','customers'],'موظف':['sell','stock']};
-const PAGE_PERM={home:'',sales:'sell',returns:'returns',exchange:'returns',stock:'stock',inventory:'stock',purchases:'purchases',suppliers:'purchases',customers:'customers',loyalty:'customers',installments:'customers',aging:'customers',cash:'cash',expenses:'cash',staff:'staff',reports:'reports',settings:'settings',cmd:'',depts:'stock',close:'cash',audit:'settings'};
+const PAGE_PERM={home:'',sales:'sell',returns:'returns',exchange:'returns',stock:'stock',inventory:'stock',purchases:'purchases',suppliers:'purchases',customers:'customers',loyalty:'customers',installments:'customers',aging:'customers',pfind:'',cash:'cash',expenses:'cash',staff:'staff',reports:'reports',settings:'settings',cmd:'',depts:'stock',close:'cash',audit:'settings'};
 let LY=null,ME=null,CART=[],SF={kind:'نقدي',dtype:'amt',sd:true,st:true},RP='month',fails=0,lockUntil=0;
 const hasUsers=()=>get(K.staff).some(x=>x.hash);
 const can=p=>!p||!hasUsers()||!!(ME&&(ME.role==='مدير'||(ME.perms||[]).includes(p)));
@@ -1833,6 +1835,7 @@ function ccActions(){
   {id:'paysup',t:'سداد لمورد',k:'سداد مورد دفع مورد حساب',i:'suppliers',p:'purchases',run:()=>showPage('suppliers')},
   {id:'exp',t:'تسجيل مصروف',k:'مصروف مصاريف ايجار كهرباء',i:'expenses',p:'cash',run:()=>showPage('expenses')},
   {id:'cash',t:'الخزينة: إيداع / سحب',k:'خزينة ايداع سحب رصيد نقدية',i:'cash',p:'cash',run:()=>showPage('cash')},
+  {id:'pfind',t:'بحث عن صنف وسعره',k:'بحث سعر اسعار صنف منتج استعلام كام سعر',i:'stock',p:'',run:()=>showPage('pfind')},
   {id:'depts',t:'الأقسام والنواقص',k:'اقسام نواقص مقاسات اولادي بناتي حريمي رجالي شبابي عرايس',i:'depts',p:'stock',run:()=>{showPage('depts');deptPage()}},
   {id:'close',t:'قفل اليوم وجرد الدرج',k:'قفل جرد درج عجز زيادة يوم تقفيل',i:'close',p:'cash',run:()=>showPage('close')},
   {id:'audit',t:'سجل التدقيق',k:'سجل تدقيق مراجعة تعديلات حذف من عدل',i:'audit',p:'settings',run:()=>showPage('audit')},
@@ -2107,6 +2110,17 @@ var _sp1=salesPage;salesPage=function(){_sp1();const f=el('f-add');if(!f||f.quer
 var _sk1=stockPage;stockPage=function(){_sk1();const m=el('stock-content');if(!m)return;srchTable(m,t=>/الصنف|الاسم|المنتج/.test(t.tHead?t.tHead.textContent:''),'stock','اكتب اسم الصنف أو القسم أو اللون أو المقاس أو الباركود')};
 var _pu1=purchasesPage;purchasesPage=function(){_pu1();const m=el('purchases-content');if(!m)return;srchTable(m,t=>/المورد/.test(t.tHead?t.tHead.textContent:'')&&/الفاتورة/.test(t.tHead.textContent),'pur','ابحث باسم المورد أو رقم الفاتورة أو اسم الصنف')};
 
+/* ===== بحث الأصناف والأسعار ===== */
+var PFQ='';
+function pfindPage(){const root=el('pfind-content');if(!root)return;const mg=isMgr();
+ root.innerHTML=`<div class="module">${header('بحث الأصناف والأسعار','اكتب اسم الصنف أو الباركود أو القسم أو اللون أو المقاس وشوف السعر والمتوفر فوراً')}
+ <div class="field"><label>🔎 اسم الصنف</label><input id="pfq" type="search" autocomplete="off" placeholder="مثال: جاكيت، 4، أسود، أو امسح الباركود" value="${esc(PFQ)}" style="font-size:18px;min-height:52px"></div><div id="pfres"></div></div>`;
+ const run=()=>{PFQ=el('pfq').value;const k=vnorm(PFQ),all=get(K.products);
+  const m=all.filter(p=>!k||vnorm([p.name,p.category,p.color,p.size,p.barcode].join(' ')).includes(k)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')||szCmp(a.size,b.size));
+  const q=m.reduce((t,p)=>t+(+p.qty||0),0);
+  el('pfres').innerHTML=(k?'<div class="note">'+m.length+' نتيجة · إجمالي المتوفر '+q+' قطعة</div>':'<div class="note">'+all.length+' صنف مسجل. اكتب في الخانة للتصفية.</div>')+(m.length?table(['الصنف','القسم','اللون','المقاس','المتوفر','سعر القطاعي','سعر الجملة'].concat(mg?['التكلفة']:[]),m.slice(0,200).map(p=>{const qq=+p.qty||0,lo=qq<=(+p.min||+ST().low||0);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.size||'')}</td><td style="color:${qq<=0?'#e25b63':lo?'#b47b25':'inherit'};font-weight:700">${qq}</td><td><b>${money(p.price)}</b></td><td>${+p.wprice>0?money(p.wprice):'—'}</td>${mg?'<td>'+money(p.cost)+'</td>':''}</tr>`})):'<div class="note">لا توجد نتائج</div>')+(m.length>200?'<div class="note">يظهر أول ٢٠٠ نتيجة، ضيّق البحث.</div>':'')};
+ el('pfq').oninput=run;run()}
+
 try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
 function uiDecorate(){
  document.querySelectorAll('.page').forEach(pg=>{const id=pg.id;if(id==='home'||id==='cmd')return;const h=pg.querySelector('.module-head');if(h&&!h.querySelector(':scope>.gi'))h.insertAdjacentHTML('afterbegin',gi(id,'lg'))});
@@ -2157,7 +2171,7 @@ function render(){gate();LY=loyaltyData();initVA();
  staffPage();
  suppliersExtra();
  reportsPage();
- settingsPage();settingsStatus();homePage();cmdPage();deptPage();closePage();auditPage();agingPage();uiDecorate();applyPerms();
+ settingsPage();settingsStatus();homePage();cmdPage();deptPage();closePage();auditPage();agingPage();pfindPage();uiDecorate();applyPerms();
 }
 async function backupDemo(){const o={};Object.entries(K).forEach(([k,v])=>o[k]=get(v,k==='cash'?0:[]));if(!DL)return toast('التنزيل غير متاح في هذا العرض');try{await DL.save({filename:'rawan-store-backup.json',data:JSON.stringify(o,null,2)});return true}catch(e){if(e.code!=='declined')toast('تعذر تنزيل الملف');return false}}
 function showPage(id){if(!can(PAGE_PERM[id])){toast('ليس لديك صلاحية لهذه الصفحة');return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));document.getElementById(id)?.classList.add('active');const nv=document.querySelector('.nav[data-page="'+id+'"]');nv?.classList.add('active');document.querySelectorAll('.tab[data-go]').forEach(t=>t.classList.toggle('on',t.dataset.go===id));if(nv){const c=nv.cloneNode(true);c.querySelectorAll('.ico,.chev,.gi').forEach(x=>x.remove());const cp=document.getElementById('crumbP');if(cp)cp.textContent=' / '+c.textContent.trim()}document.body.classList.remove('menu-open');window.scrollTo(0,0);if(!window.__popping)try{const cur=history.state&&history.state.p;if(cur!==id)history.pushState({p:id},'')}catch{}}
