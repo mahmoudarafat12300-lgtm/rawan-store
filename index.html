@@ -395,7 +395,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="audit" class="page"><div id="audit-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.26-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.30-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -2087,6 +2087,25 @@ function restoreBox(){const m=document.querySelector('#settings-content .module'
   if(await backupDemo()!==true)return toast('لم يتم تنزيل النسخة الحالية — توقفت الاستعادة حفاظاً على بياناتك');
   keys.forEach(k=>put(K[k],o[k]));audit('استعادة نسخة احتياطية',keys.length+' قسم من ملف '+f.name);render();toast('تمت الاستعادة ('+keys.length+' قسم)')}}
 var _ss0=settingsStatus;settingsStatus=function(){_ss0();restoreBox()};
+
+/* ===== بحث بالاسم: المبيعات / المخزون / المشتريات ===== */
+var SQ={sales:'',stock:'',pur:''};
+function srchBox(id,ph,val){return '<div class="field srch-box" style="max-width:460px;margin:8px 0"><label>🔎 بحث بالاسم أو الباركود</label><input id="'+id+'" type="search" autocomplete="off" placeholder="'+ph+'" value="'+esc(val)+'"></div>'}
+function srchRows(tbl,q){if(!tbl)return 0;let n=0;const k=vnorm(q);[...tbl.tBodies[0].rows].forEach(r=>{const ok=!k||vnorm(r.textContent).includes(k);r.style.display=ok?'':'none';if(ok)n++});return n}
+function srchTable(root,idx,key,ph){const tbs=[...root.querySelectorAll('table')];const t=typeof idx==='function'?tbs.find(idx):tbs[idx];if(!t||root.querySelector('#sq_'+key))return;
+ const w=t.closest('.data-table-wrap')||t;w.insertAdjacentHTML('beforebegin',srchBox('sq_'+key,ph,SQ[key])+'<div class="note" id="sqn_'+key+'" style="display:none"></div>');
+ const inp=root.querySelector('#sq_'+key),nt=root.querySelector('#sqn_'+key),run=()=>{SQ[key]=inp.value;const n=srchRows(t,inp.value);nt.style.display=inp.value.trim()&&!n?'':'none';nt.textContent='لا توجد نتائج لـ «'+inp.value+'»'};inp.oninput=run;if(SQ[key])run()}
+var _sp1=salesPage;salesPage=function(){_sp1();const f=el('f-add');if(!f||f.querySelector('[name=sq]'))return;const sel=f.elements.p;if(!sel)return;
+ const all=[...sel.options].map(o=>[o.value,o.textContent,o.disabled]);const fl=sel.closest('.field');
+ fl.insertAdjacentHTML('beforebegin','<div class="field"><label>🔎 بحث عن صنف بالاسم أو الباركود</label><input name="sq" type="search" autocomplete="off" placeholder="اكتب جزء من الاسم أو امسح الباركود" value="'+esc(SQ.sales)+'"></div>');
+ const q=f.elements.sq,pr=get(K.products),run=()=>{SQ.sales=q.value;const k=vnorm(q.value),cur=sel.value;
+  const m=all.filter(a=>{if(!a[0]||!k)return true;const p=pr.find(x=>x.id===a[0]);return vnorm(a[1]+' '+(p?(p.category||'')+' '+(p.barcode||''):'')).includes(k)});
+  sel.innerHTML=m.map(a=>'<option value="'+esc(a[0])+'"'+(a[2]?' disabled':'')+'>'+esc(a[1])+'</option>').join('')||'<option value="">لا توجد نتائج</option>';
+  if(m.some(a=>a[0]===cur))sel.value=cur;else if(k){const real=m.filter(a=>a[0]&&!a[2]);if(real.length===1)sel.value=real[0][0]}
+  sel.dispatchEvent(new Event('change'))};
+ q.oninput=run;if(SQ.sales)run()};
+var _sk1=stockPage;stockPage=function(){_sk1();const m=el('stock-content');if(!m)return;srchTable(m,t=>/الصنف|الاسم|المنتج/.test(t.tHead?t.tHead.textContent:''),'stock','اكتب اسم الصنف أو القسم أو اللون أو المقاس أو الباركود')};
+var _pu1=purchasesPage;purchasesPage=function(){_pu1();const m=el('purchases-content');if(!m)return;srchTable(m,t=>/المورد/.test(t.tHead?t.tHead.textContent:'')&&/الفاتورة/.test(t.tHead.textContent),'pur','ابحث باسم المورد أو رقم الفاتورة أو اسم الصنف')};
 
 try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
 function uiDecorate(){
