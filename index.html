@@ -397,7 +397,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="pfind" class="page"><div id="pfind-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.31-ب (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.31-ج (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -2159,6 +2159,25 @@ function purgeBox(){
  <small>لا يمكن التراجع. هيتم تنزيل نسخة احتياطية قبل الحذف، ويُسجَّل الحذف في سجل التدقيق. لو الفواتير دي بضاعة اتباعت فعلاً للعميل، الأفضل تسيبها ولا تحذفها.</small>
  <div class="form-grid">${fld('اكتب كلمة «حذف» للتأكيد','<input id="pg-w" autocomplete="off" placeholder="حذف">')}</div><p><button type="button" class="action-btn" id="pg-go" style="background:#e25b63">تنزيل نسخة ثم حذف العميل نهائياً</button></p></div>`);
  el('pg-go').onclick=async()=>{if(el('pg-w').value.trim()!=='حذف')return toast('اكتب كلمة حذف للتأكيد');if(await backupDemo()!==true)return toast('لم يتم تنزيل النسخة — توقف الحذف حفاظاً على بياناتك');purgeDo(CEID)}}
+
+/* ===== حذف فاتورة نهائياً ===== */
+function invDelPlan(n){const L=get(K.sales).filter(x=>x.inv===n);if(!L.length)return null;
+ const ids=new Set(L.map(x=>x.id)),blocked=get(K.returns).some(r=>ids.has(r.ref))||get(K.exchanges).some(e=>ids.has(e.ref));
+ const moves=get(K.moves),mi=new Set(),isI=r=>{r=String(r||'');return r==='فاتورة '+n||r.startsWith('فاتورة '+n+' ·')||r.includes('فاتورة '+n+' ')||r.endsWith('فاتورة '+n)};
+ moves.forEach((m,i)=>{if((m.source==='مبيعات'||m.source==='عربون'||m.source==='تعديل فاتورة')&&isI(m.reason))mi.add(i)});
+ let d=0;mi.forEach(i=>{const m=moves[i];d=r2(d-(m.type==='إيداع'?1:-1)*(+m.amt||0))});
+ const cid=L[0].cid||'',later=cid?get(K.collections).filter(c=>c.cid===cid&&!(c.deposit&&String(c.invoice)===String(n))).length:0;
+ return{L,blocked,moves,mi,delta:d,newCash:r2(cashBal()+d),total:r2(L.reduce((t,x)=>t+(+x.total||0),0)),pcs:L.reduce((t,x)=>t+(+x.qty||0),0),later,cust:L[0].customer||'عميل نقدي',kind:L[0].kind}}
+function invDelDo(n){const P=invDelPlan(n);if(!P)return;if(P.blocked)return toast('الفاتورة عليها مرتجع أو استبدال، احذف المرتجع أولاً');if(P.newCash<0)return toast('الحذف يجعل الخزينة سالبة ('+money(P.newCash)+')');
+ const ps=get(K.products);P.L.forEach(x=>{const p=ps.find(q=>q.id===x.pid);if(p)p.qty=(+p.qty||0)+(+x.qty||0)});put(K.products,ps);
+ let cum=0;const out=[];for(let j=P.moves.length-1;j>=0;j--){const m=P.moves[j];if(P.mi.has(j))cum=r2(cum-(m.type==='إيداع'?1:-1)*(+m.amt||0));else{m.balance=r2((+m.balance||0)+cum);out.unshift(m)}}
+ put(K.moves,out);put(K.cash,P.newCash);put(K.collections,get(K.collections).filter(c=>!(c.deposit&&String(c.invoice)===String(n))));put(K.plans,get(K.plans).filter(q=>q.inv!==n));put(K.sales,get(K.sales).filter(x=>x.inv!==n));
+ audit('حذف فاتورة نهائياً','فاتورة '+n+' · '+P.cust+' · '+money(P.total));INVVIEW=0;render();toast('تم حذف الفاتورة وتصحيح المخزون والخزينة والأرباح')}
+var _ivb=invViewBox;invViewBox=function(){let h=_ivb();if(!h||!isMgr())return h;const P=invDelPlan(INVVIEW);if(!P)return h;
+ return h.replace(/<\/p><\/div>$/,' <button class="soft-btn" id="invdel" style="color:#e25b63;border-color:#e25b63">حذف الفاتورة نهائياً</button></p>'+(P.blocked?'':'<div id="invdelbox"></div>')+'</div>')};
+var _sp2=salesPage;salesPage=function(){_sp2();const b=el('invdel');if(!b)return;b.onclick=()=>{const P=invDelPlan(INVVIEW),box=el('invdelbox');if(!P)return;if(P.blocked)return toast('الفاتورة عليها مرتجع أو استبدال، احذف المرتجع أولاً');
+  box.innerHTML='<div class="note" style="border-color:#e25b63">سيتم حذف الفاتورة <b>'+INVVIEW+'</b> ('+esc(P.cust)+' · '+money(P.total)+') من المبيعات والأرباح، ورجوع <b>'+P.pcs+'</b> قطعة للمخزون، وأثرها على الخزينة <b>'+(P.delta>0?'+':'')+money(P.delta)+'</b>.'+(P.later?'<br><small>تنبيه: للعميل '+P.later+' تحصيل آخر سيبقى على حسابه.</small>':'')+'<p><button class="action-btn" id="invdelgo" style="background:#e25b63">تنزيل نسخة ثم حذف نهائي</button></p></div>';
+  el('invdelgo').onclick=async()=>{if(await backupDemo()!==true)return toast('لم يتم تنزيل النسخة — توقف الحذف');invDelDo(INVVIEW)}}};
 
 try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
 function uiDecorate(){
