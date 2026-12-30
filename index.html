@@ -397,7 +397,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="pfind" class="page"><div id="pfind-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.30-ب (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.31-ب (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -1124,12 +1124,12 @@ function staffPage(){
 }
 
 /* ===== settings ===== */
-function resetBox(){return `<h3>تصفير بيانات التجربة (للمدير فقط)</h3><form id="f-reset"><div class="note" style="border-color:#e25b63"><b>تنبيه:</b> ده بيمسح كل الأصناف والمبيعات والفواتير والمصروفات والخزينة والأقساط والحصالة والجرد ويرجّع كل الأرقام صفر. <b>لا يمكن التراجع</b>. هيتم تنزيل نسخة احتياطية قبل المسح. الإعدادات والمستخدمين والسياسة بتفضل زي ما هي.</div>
+function resetBox(){return `<h3>تصفير بيانات التجربة (للمدير فقط)</h3><form id="f-reset"><div class="note" style="border-color:#e25b63"><b>تنبيه:</b> ده بيمسح كل الأصناف والمبيعات والفواتير والمصروفات والخزينة والأقساط والحصالة والجرد وسجل التدقيق وقفل اليوم والديون المعدومة ويرجّع كل الأرقام صفر. <b>لا يمكن التراجع</b>. هيتم تنزيل نسخة احتياطية قبل المسح. الإعدادات والمستخدمين والسياسة بتفضل زي ما هي.</div>
  <label class="chk"><input type="checkbox" name="cs" checked>امسح العملاء والموردين كمان</label>
  <div class="form-grid">${fld('اكتب كلمة «تصفير» للتأكيد','<input name="w" autocomplete="off" placeholder="تصفير">')}</div><p><button class="action-btn" style="background:#e25b63">تنزيل نسخة ثم تصفير كل البيانات</button></p></form>`}
-async function doReset(withCS){const keys=['moves','products','sales','purchases','collections','expenses','returns','exchanges','payments','payroll','adj','cnt','side','plans'];if(withCS)keys.push('customers','suppliers');
+async function doReset(withCS){const keys=['moves','products','sales','purchases','collections','expenses','returns','exchanges','payments','payroll','adj','cnt','side','plans','audit','closes','writeoffs'];if(withCS)keys.push('customers','suppliers');
  if(!(await backupDemo()))return toast('لم يتم تنزيل النسخة الاحتياطية فتم إلغاء التصفير حفاظاً على بياناتك');
- put(K.cash,0);keys.forEach(k=>put(K[k],[]));CART=[];SF={kind:'نقدي',dtype:'amt',sd:true,st:true};INVVIEW=0;render();showPage('home');toast('تم تصفير البيانات. ابدأ بتسجيل البضاعة')}
+ put(K.cash,0);keys.forEach(k=>put(K[k],[]));try{audit('تصفير البيانات',withCS?'شمل العملاء والموردين':'مع الإبقاء على العملاء والموردين')}catch(e){}CART=[];SF={kind:'نقدي',dtype:'amt',sd:true,st:true};INVVIEW=0;render();showPage('home');toast('تم تصفير البيانات. ابدأ بتسجيل البضاعة')}
 function polForm(st){const ck=b=>b?' checked':'',nm=(n,v,mn,mx,sp)=>'<input name="'+n+'" type="number" min="'+mn+'" max="'+mx+'" step="'+(sp||1)+'" value="'+esc(v)+'" required>';
  return `<h3>سياسة الأجل والحوافز (للمدير فقط)</h3><form id="f-pol"><div class="note">كل النسب هنا تتحكم فيها أنت، والنظام يطبّقها تلقائياً.</div><div class="form-grid">
  ${fld('منع فاتورة آجل جديدة قبل سداد نسبة من الفواتير السابقة','<label class="chk"><input type="checkbox" name="gateOn"'+ck(st.gateOn)+'>مفعّل</label>')}${fld('نسبة السداد المطلوبة ٪ (من إجمالي الفواتير الآجلة السابقة)',nm('gatePct',st.gatePct,0,100))}${fld('مهلة سماح بعد الموعد (أيام) قبل اعتبار القسط متأخراً',nm('grace',st.grace,0,30))}
@@ -2025,6 +2025,7 @@ function custExtra(){
  m.insertAdjacentHTML('beforeend',`<h3>تعديل بيانات عميل</h3><form id="f-ce"><div class="form-grid">${fld('العميل','<select id="ce-sel">'+l.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===CEID?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>')}${fld('الاسم','<input name="name" value="'+esc(c.name)+'" required>')}${fld('رقم الهاتف (مطلوب للبيع الآجل)','<input name="phone" value="'+esc(c.phone||'')+'">')}${fld('العنوان','<input name="address" value="'+esc(c.address||'')+'">')}${fld('رقم البطاقة (اختياري)','<input name="nid" value="'+esc(c.nid||'')+'">')}${fld('جهة العمل / مصدر الدخل (اختياري)','<input name="job" value="'+esc(c.job||'')+'">')}${fld('اسم الضامن (اختياري)','<input name="gname" value="'+esc(c.gname||'')+'">')}${fld('هاتف الضامن (اختياري)','<input name="gphone" value="'+esc(c.gphone||'')+'">')}${fld('الضمان','<select name="coll">'+['بدون','وصل أمانة','شيك','صورة بطاقة','ضامن'].map(x=>'<option'+((c.coll||'بدون')===x?' selected':'')+'>'+x+'</option>').join('')+'</select>')}${fld('ملاحظات','<input name="notes" value="'+esc(c.notes||'')+'">')}</div>
  <div class="note">الرصيد المستحق: <b>${money(custBal(c.id))}</b>${w.amt?' · ديون معدومة: <b style="color:#e25b63">'+money(w.amt)+'</b> (مُسترد '+money(w.rec)+')':''}${c.lastWa?' · آخر رسالة واتساب: '+c.lastWa.split('-').reverse().join('/'):''}</div><p><button class="action-btn">حفظ بيانات العميل</button></p></form>`);
  el('ce-sel').onchange=e=>{CEID=e.target.value;render()};
+ purgeBox();
  el('f-ce').onsubmit=e=>{e.preventDefault();const E=e.target.elements,nm=E.name.value.trim(),ph=E.phone.value.trim(),gp=E.gphone.value.trim();if(!nm)return toast('اكتب الاسم');
   if(ph&&!validPhone(ph))return toast('رقم الهاتف غير صحيح');if(gp&&!validPhone(gp))return toast('هاتف الضامن غير صحيح');
   const L=get(K.customers),x=L.find(z=>z.id===CEID);if(!x)return;if(L.some(z=>z.id!==x.id&&nkey(z.name)===nkey(nm)))return toast('هذا الاسم مسجل لعميل آخر');
@@ -2120,6 +2121,44 @@ function pfindPage(){const root=el('pfind-content');if(!root)return;const mg=isM
   const q=m.reduce((t,p)=>t+(+p.qty||0),0);
   el('pfres').innerHTML=(k?'<div class="note">'+m.length+' نتيجة · إجمالي المتوفر '+q+' قطعة</div>':'<div class="note">'+all.length+' صنف مسجل. اكتب في الخانة للتصفية.</div>')+(m.length?table(['الصنف','القسم','اللون','المقاس','المتوفر','سعر القطاعي','سعر الجملة'].concat(mg?['التكلفة']:[]),m.slice(0,200).map(p=>{const qq=+p.qty||0,lo=qq<=(+p.min||+ST().low||0);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.size||'')}</td><td style="color:${qq<=0?'#e25b63':lo?'#b47b25':'inherit'};font-weight:700">${qq}</td><td><b>${money(p.price)}</b></td><td>${+p.wprice>0?money(p.wprice):'—'}</td>${mg?'<td>'+money(p.cost)+'</td>':''}</tr>`})):'<div class="note">لا توجد نتائج</div>')+(m.length>200?'<div class="note">يظهر أول ٢٠٠ نتيجة، ضيّق البحث.</div>':'')};
  el('pfq').oninput=run;run()}
+
+/* ===== حذف عميل نهائياً بكل أثره ===== */
+function purgePlan(cid){
+ const c=get(K.customers).find(x=>x.id===cid);if(!c)return null;
+ const sales=get(K.sales).filter(x=>x.cid===cid),invs=new Set(sales.map(x=>String(x.inv))),invNo=[...invs];
+ const cols=get(K.collections).filter(x=>x.cid===cid),plans=get(K.plans).filter(x=>x.cid===cid||invs.has(String(x.inv))),
+  rets=get(K.returns).filter(x=>x.kind==='sale'&&x.partyId===cid),exs=get(K.exchanges).filter(x=>x.partyId===cid),wos=get(K.writeoffs).filter(x=>x.cid===cid),woIds=new Set(wos.map(w=>w.id));
+ const nm=c.name,isInv=r=>invNo.some(n=>r===('فاتورة '+n)||String(r||'').startsWith('فاتورة '+n+' ·')||String(r||'').includes('فاتورة '+n+' '));
+ const mv=m=>{const r=String(m.reason||''),sr=m.source;
+  if(sr==='مبيعات'&&isInv(r))return true;if(sr==='عربون'&&isInv(r))return true;if(sr==='تعديل فاتورة'&&invNo.some(n=>r.includes('فاتورة '+n+' ')||r.endsWith('فاتورة '+n)))return true;
+  if(sr==='تحصيل'&&(r===nm||r.startsWith(nm+' (')))return true;if(sr==='مرتجع مبيعات'&&r===nm)return true;if(sr==='استبدال'&&r===nm)return true;if(sr==='استرداد دين معدوم'&&r===nm)return true;return false};
+ const moves=get(K.moves),mIdx=new Set();moves.forEach((m,i)=>{if(mv(m))mIdx.add(i)});
+ let cashDelta=0;mIdx.forEach(i=>{const m=moves[i];cashDelta=r2(cashDelta-(m.type==='إيداع'?1:-1)*(+m.amt||0))});
+ const exps=get(K.expenses).filter(x=>(x.wo&&woIds.has(x.wo))||(x.cat==='خصم سداد مبكر'&&String(x.notes||'').endsWith('· '+nm)));
+ const stock={};const add=(pid,q)=>{if(pid)stock[pid]=(stock[pid]||0)+q};
+ sales.forEach(x=>add(x.pid,+x.qty||0));rets.forEach(x=>add(x.pid,-(+x.qty||0)));exs.forEach(x=>{add(x.apid,-(+x.aq||0));add(x.bpid,+x.bq||0)});
+ const pcs=Object.values(stock).reduce((t,v)=>t+v,0);
+ return{c,sales,invNo,cols,plans,rets,exs,wos,exps,moves,mIdx,cashDelta,stock,pcs,newCash:r2(cashBal()+cashDelta),total:r2(sales.reduce((t,x)=>t+(+x.total||0),0))}}
+function purgeDo(cid){
+ const P=purgePlan(cid);if(!P)return;
+ if(P.newCash<0)return toast('الحذف يجعل رصيد الخزينة سالباً ('+money(P.newCash)+'). سجّل إيداعاً بالفرق أولاً ثم أعد المحاولة');
+ const ps=get(K.products);Object.entries(P.stock).forEach(([pid,q])=>{const p=ps.find(x=>x.id===pid);if(p)p.qty=Math.max(0,(+p.qty||0)+q)});put(K.products,ps);
+ let cum=0;const out=[];for(let j=P.moves.length-1;j>=0;j--){const m=P.moves[j];if(P.mIdx.has(j)){cum=r2(cum-(m.type==='إيداع'?1:-1)*(+m.amt||0))}else{m.balance=r2((+m.balance||0)+cum);out.unshift(m)}}
+ put(K.moves,out);put(K.cash,P.newCash);
+ const sid=new Set(P.sales.map(x=>x.id)),pid=new Set(P.plans.map(x=>x.id)),eid=new Set(P.exps.map(x=>x.id)),colid=new Set(P.cols.map(x=>x.id));
+ put(K.sales,get(K.sales).filter(x=>!sid.has(x.id)));put(K.plans,get(K.plans).filter(x=>!pid.has(x.id)));put(K.collections,get(K.collections).filter(x=>!colid.has(x.id)));
+ put(K.returns,get(K.returns).filter(x=>!P.rets.some(r=>r.id===x.id)));put(K.exchanges,get(K.exchanges).filter(x=>!P.exs.some(r=>r.id===x.id)));
+ put(K.writeoffs,get(K.writeoffs).filter(w=>w.cid!==cid));put(K.expenses,get(K.expenses).filter(x=>!eid.has(x.id)));
+ put(K.customers,get(K.customers).filter(x=>x.id!==cid));
+ audit('حذف عميل نهائياً',P.c.name+' · '+P.invNo.length+' فاتورة · '+P.cols.length+' تحصيل · أثر الخزينة '+money(P.cashDelta));
+ CEID='';render();toast('تم حذف العميل وكل بياناته وتصحيح الخزينة والأرباح والمخزون')}
+function purgeBox(){
+ const m=document.querySelector('#customers-content .module');if(!m||!isMgr()||!CEID||m.querySelector('.purge-box'))return;const P=purgePlan(CEID);if(!P)return;
+ m.insertAdjacentHTML('beforeend',`<div class="note purge-box" style="border-color:#e25b63"><b>حذف العميل «${esc(P.c.name)}» نهائياً بكل بياناته</b>
+ <ul style="margin:8px 0;padding-right:20px;line-height:1.9"><li>فواتير مبيعات: <b>${P.invNo.length}</b> (قيمتها ${money(P.total)}) — تُحذف من المبيعات والأرباح</li><li>تحصيلات وأقساط وعروبين: <b>${P.cols.length}</b> · خطط أقساط: <b>${P.plans.length}</b></li><li>مرتجعات: <b>${P.rets.length}</b> · استبدالات: <b>${P.exs.length}</b> · ديون معدومة: <b>${P.wos.length}</b></li><li>حركات خزينة تُحذف: <b>${P.mIdx.size}</b> — أثرها على الخزينة: <b style="color:${P.cashDelta<0?'#e25b63':'#2d8a5b'}">${P.cashDelta>0?'+':''}${money(P.cashDelta)}</b> (الرصيد بعد الحذف ${money(P.newCash)})</li><li>رجوع للمخزون: <b>${P.pcs}</b> قطعة صافية</li></ul>
+ <small>لا يمكن التراجع. هيتم تنزيل نسخة احتياطية قبل الحذف، ويُسجَّل الحذف في سجل التدقيق. لو الفواتير دي بضاعة اتباعت فعلاً للعميل، الأفضل تسيبها ولا تحذفها.</small>
+ <div class="form-grid">${fld('اكتب كلمة «حذف» للتأكيد','<input id="pg-w" autocomplete="off" placeholder="حذف">')}</div><p><button type="button" class="action-btn" id="pg-go" style="background:#e25b63">تنزيل نسخة ثم حذف العميل نهائياً</button></p></div>`);
+ el('pg-go').onclick=async()=>{if(el('pg-w').value.trim()!=='حذف')return toast('اكتب كلمة حذف للتأكيد');if(await backupDemo()!==true)return toast('لم يتم تنزيل النسخة — توقف الحذف حفاظاً على بياناتك');purgeDo(CEID)}}
 
 try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
 function uiDecorate(){
