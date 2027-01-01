@@ -397,7 +397,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="pfind" class="page"><div id="pfind-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2027.01.02-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2027.01.02-ب (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -2244,7 +2244,7 @@ function cashAudit(){const mv=get(K.moves),bal=cashBal();let dep=0,wd=0;mv.forEa
  if(mv.length&&Math.abs(r2((+mv[0].balance||0)-bal))>0.004)br.push({top:1,gap:r2(bal-(+mv[0].balance||0))});
  for(let j=0;j<mv.length;j++){const m=mv[j],before=r2((+m.balance||0)-(m.type==='إيداع'?1:-1)*(+m.amt||0)),prev=j+1<mv.length?(+mv[j+1].balance||0):0;if(Math.abs(r2(before-prev))>0.004)br.push({j,m,gap:r2(before-prev)})}
  return{dep,wd,net,bal,diff:r2(bal-net),br}}
-var _cp1=cashPage;cashPage=function(){_cp1();const C=document.getElementById('cash-content'),m=C&&C.querySelector('.module');if(!m)return;const A=cashAudit();if(Math.abs(A.diff)<0.005&&!A.br.length)return;
+var _cp1=cashPage;cashPage=function(){_cp1();const C=document.getElementById('cash-content'),m=C&&C.querySelector('.module');if(!m)return;const A=cashAudit();if(Math.abs(A.diff)<0.005)return;
  const mg=isMgr(),fd=d=>String(d||'').split('-').reverse().join('/');
  const html=`<div class="note" id="cashchk" style="border-color:#e25b63"><b>⚠️ الرصيد المسجل لا يطابق سجل الحركات</b><br>الرصيد الحالي <b>${money(A.bal)}</b> · صافي الحركات (إيداعات − سحوبات) <b>${money(A.net)}</b> · الفرق <b style="color:#e25b63">${money(A.diff)}</b>
  ${A.br.length?'<br><small>مواضع انقطاع سلسلة الرصيد (من الأحدث):</small><ul style="margin:6px 0;padding-right:20px">'+A.br.slice(0,6).map(b=>b.top?'<li>الرصيد الحالي يختلف عن رصيد آخر حركة بمقدار '+money(b.gap)+'</li>':'<li>'+esc(b.m.d?fd(b.m.d):b.m.date||'')+' · '+esc(b.m.source||'')+' · '+esc(b.m.reason||'')+' · '+money(b.m.amt)+' — فجوة '+money(b.gap)+'</li>').join('')+'</ul>':''}
