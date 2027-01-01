@@ -333,7 +333,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
   <button class="nav" data-page="sales"><span class="ico">▣</span>المبيعات</button>
   <button class="nav" data-page="returns"><span class="ico">↩</span>المرتجعات</button>
   <button class="nav" data-page="exchange"><span class="ico">⇄</span>الاستبدال</button>
-  <button class="nav" data-page="pfind"><span class="ico">🔎</span>بحث الأصناف والأسعار</button>
+  <button class="nav" data-page="pfind"><span class="ico">🔎</span>بحث شامل عن الأصناف</button>
   <button class="nav" data-page="stock"><span class="ico">▦</span>المخزون</button>
   <button class="nav" data-page="depts"><span class="ico">◫</span>الأقسام والنواقص</button>
   <button class="nav" data-page="inventory"><span class="ico">☑</span>الجرد</button>
@@ -397,7 +397,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="pfind" class="page"><div id="pfind-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2026.12.31-ج (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2027.01.01-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -2111,16 +2111,6 @@ var _sp1=salesPage;salesPage=function(){_sp1();const f=el('f-add');if(!f||f.quer
 var _sk1=stockPage;stockPage=function(){_sk1();const m=el('stock-content');if(!m)return;srchTable(m,t=>/الصنف|الاسم|المنتج/.test(t.tHead?t.tHead.textContent:''),'stock','اكتب اسم الصنف أو القسم أو اللون أو المقاس أو الباركود')};
 var _pu1=purchasesPage;purchasesPage=function(){_pu1();const m=el('purchases-content');if(!m)return;srchTable(m,t=>/المورد/.test(t.tHead?t.tHead.textContent:'')&&/الفاتورة/.test(t.tHead.textContent),'pur','ابحث باسم المورد أو رقم الفاتورة أو اسم الصنف')};
 
-/* ===== بحث الأصناف والأسعار ===== */
-var PFQ='';
-function pfindPage(){const root=el('pfind-content');if(!root)return;const mg=isMgr();
- root.innerHTML=`<div class="module">${header('بحث الأصناف والأسعار','اكتب اسم الصنف أو الباركود أو القسم أو اللون أو المقاس وشوف السعر والمتوفر فوراً')}
- <div class="field"><label>🔎 اسم الصنف</label><input id="pfq" type="search" autocomplete="off" placeholder="مثال: جاكيت، 4، أسود، أو امسح الباركود" value="${esc(PFQ)}" style="font-size:18px;min-height:52px"></div><div id="pfres"></div></div>`;
- const run=()=>{PFQ=el('pfq').value;const k=vnorm(PFQ),all=get(K.products);
-  const m=all.filter(p=>!k||vnorm([p.name,p.category,p.color,p.size,p.barcode].join(' ')).includes(k)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')||szCmp(a.size,b.size));
-  const q=m.reduce((t,p)=>t+(+p.qty||0),0);
-  el('pfres').innerHTML=(k?'<div class="note">'+m.length+' نتيجة · إجمالي المتوفر '+q+' قطعة</div>':'<div class="note">'+all.length+' صنف مسجل. اكتب في الخانة للتصفية.</div>')+(m.length?table(['الصنف','القسم','اللون','المقاس','المتوفر','سعر القطاعي','سعر الجملة'].concat(mg?['التكلفة']:[]),m.slice(0,200).map(p=>{const qq=+p.qty||0,lo=qq<=(+p.min||+ST().low||0);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.size||'')}</td><td style="color:${qq<=0?'#e25b63':lo?'#b47b25':'inherit'};font-weight:700">${qq}</td><td><b>${money(p.price)}</b></td><td>${+p.wprice>0?money(p.wprice):'—'}</td>${mg?'<td>'+money(p.cost)+'</td>':''}</tr>`})):'<div class="note">لا توجد نتائج</div>')+(m.length>200?'<div class="note">يظهر أول ٢٠٠ نتيجة، ضيّق البحث.</div>':'')};
- el('pfq').oninput=run;run()}
 
 /* ===== حذف عميل نهائياً بكل أثره ===== */
 function purgePlan(cid){
@@ -2178,6 +2168,76 @@ var _ivb=invViewBox;invViewBox=function(){let h=_ivb();if(!h||!isMgr())return h;
 var _sp2=salesPage;salesPage=function(){_sp2();const b=el('invdel');if(!b)return;b.onclick=()=>{const P=invDelPlan(INVVIEW),box=el('invdelbox');if(!P)return;if(P.blocked)return toast('الفاتورة عليها مرتجع أو استبدال، احذف المرتجع أولاً');
   box.innerHTML='<div class="note" style="border-color:#e25b63">سيتم حذف الفاتورة <b>'+INVVIEW+'</b> ('+esc(P.cust)+' · '+money(P.total)+') من المبيعات والأرباح، ورجوع <b>'+P.pcs+'</b> قطعة للمخزون، وأثرها على الخزينة <b>'+(P.delta>0?'+':'')+money(P.delta)+'</b>.'+(P.later?'<br><small>تنبيه: للعميل '+P.later+' تحصيل آخر سيبقى على حسابه.</small>':'')+'<p><button class="action-btn" id="invdelgo" style="background:#e25b63">تنزيل نسخة ثم حذف نهائي</button></p></div>';
   el('invdelgo').onclick=async()=>{if(await backupDemo()!==true)return toast('لم يتم تنزيل النسخة — توقف الحذف');invDelDo(INVVIEW)}}};
+
+/* ===== بحث شامل عن الأصناف (مرتبط بالفواتير) + تعديل شامل للمنتجات ===== */
+var PF={q:'',dept:'',pt:'r',only:false,qty:{}};
+function allDeptNames(){const s=new Set(deptCfg().map(d=>d.n));get(K.products).forEach(p=>{if(p.category)s.add(String(p.category).trim())});return [...s].filter(Boolean)}
+function pfStrip(){const n=CART.reduce((a,l)=>a+l.qty,0),t=r2(CART.reduce((a,l)=>a+l.qty*l.price,0));
+ return can('sell')?'<div class="note" id="pfstrip" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>'+(SF.edit?'تعديل الفاتورة '+SF.edit+' · ':'')+'الفاتورة الحالية: <b>'+CART.length+'</b> صنف ('+n+' قطعة) · <b>'+money(t)+'</b></span><button type="button" class="action-btn" id="pfgo">'+(CART.length?'فتح الفاتورة وإتمام البيع':'الذهاب للمبيعات')+'</button></div>':''}
+function pfAdd(pid,q,pt){const p=findP(pid);if(!p)return;if(!Number.isInteger(q)||q<=0)return toast('اكتب كمية صحيحة');
+ let pr=+p.price||0;if(pt==='w'){if(+p.wprice>0)pr=+p.wprice;else toast('لا يوجد سعر جملة لهذا الصنف، استُخدم القطاعي')}
+ const inCart=CART.filter(l=>l.pid===p.id).reduce((a,l)=>a+l.qty,0),av=(+p.qty||0)+oldQ(p.id);if(q+inCart>av)return toast('المتوفر من هذا الصنف '+av+' فقط');
+ const x=CART.find(l=>l.pid===p.id&&l.price===pr);if(x)x.qty+=q;else CART.push({pid:p.id,name:pLabel(p),qty:q,price:pr,cost:+p.cost||0});
+ toast('أضيف للفاتورة: '+pLabel(p)+' × '+q)}
+function pfindPage(){const root=el('pfind-content');if(!root)return;const mg=isMgr(),cs=can('sell'),cst=can('stock');
+ const depts=allDeptNames();
+ root.innerHTML=`<div class="module">${header('بحث شامل عن الأصناف','ابحث بالاسم أو الباركود أو القسم أو اللون أو المقاس، وأضف الصنف مباشرة لفاتورة البيع')}
+ <div id="pfs">${pfStrip()}</div>
+ <div class="field"><label>🔎 اسم الصنف</label><input id="pfq" type="search" autocomplete="off" placeholder="اكتب اسم الصنف أو امسح الباركود" value="${esc(PF.q)}" style="font-size:18px;min-height:52px"></div>
+ <div class="form-grid">${fld('القسم','<select id="pfd"><option value="">كل الأقسام</option>'+depts.map(d=>'<option'+(PF.dept===d?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select>')}${cs?fld('نوع السعر عند الإضافة للفاتورة','<select id="pfp"><option value="r"'+(PF.pt==='r'?' selected':'')+'>قطاعي</option><option value="w"'+(PF.pt==='w'?' selected':'')+'>جملة</option></select>'):''}<div class="field"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="pfo" ${PF.only?'checked':''}>المتوفر فقط</label></div></div>
+ <div id="pfres"></div></div>`;
+ const bindStrip=()=>{const g=el('pfgo');if(g)g.onclick=()=>{showPage('sales');salesPage()}};
+ const run=()=>{const k=vnorm(PF.q),all=get(K.products),dk=vnorm(PF.dept);
+  const m=all.filter(p=>(!k||vnorm([p.name,p.category,p.color,p.size,p.barcode].join(' ')).includes(k))&&(!dk||vnorm(p.category||'')===dk||(deptOf&&(()=>{try{const d=deptOf(p);return d&&vnorm(d)===dk}catch(e){return false}})()))&&(!PF.only||(+p.qty||0)>0)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')||szCmp(a.size,b.size));
+  const q=m.reduce((t,p)=>t+(+p.qty||0),0);
+  el('pfres').innerHTML='<div class="note">'+(k||dk||PF.only?m.length+' نتيجة · إجمالي المتوفر '+q+' قطعة':all.length+' صنف مسجل')+'</div>'+(m.length?table(['الصنف','القسم','اللون','المقاس','المتوفر','قطاعي','جملة'].concat(mg?['التكلفة']:[]).concat(cs||cst?['']:[]),m.slice(0,200).map(p=>{const qq=+p.qty||0,lo=qq<=(+p.min||+ST().low||0);return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.category||'')}</td><td>${esc(p.color||'')}</td><td>${esc(p.size||'')}</td><td style="color:${qq<=0?'#e25b63':lo?'#b47b25':'inherit'};font-weight:700">${qq}</td><td><b>${money(p.price)}</b></td><td>${+p.wprice>0?money(p.wprice):'—'}</td>${mg?'<td>'+money(p.cost)+'</td>':''}${cs||cst?'<td style="white-space:nowrap">'+(cs?'<input type="number" min="1" step="1" data-q="'+esc(p.id)+'" value="'+esc(PF.qty[p.id]||1)+'" style="width:58px;min-height:38px"> <button class="soft-btn" data-add="'+esc(p.id)+'"'+(qq<=0?' disabled':'')+'>＋ للفاتورة</button>':'')+(cst?' <button class="soft-btn" data-ed="'+esc(p.id)+'">تعديل</button>':'')+'</td>':''}</tr>`})):'<div class="note">لا توجد نتائج</div>')+(m.length>200?'<div class="note">يظهر أول ٢٠٠ نتيجة، ضيّق البحث.</div>':'');
+  const R=el('pfres');R.querySelectorAll('[data-q]').forEach(i=>i.oninput=()=>{PF.qty[i.dataset.q]=i.value});
+  R.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const i=R.querySelector('[data-q="'+b.dataset.add+'"]');pfAdd(b.dataset.add,+i.value,PF.pt);el('pfs').innerHTML=pfStrip();bindStrip()});
+  R.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{SE.id=b.dataset.ed;showPage('stock');stockPage();setTimeout(()=>{const x=el('sedit');x&&x.scrollIntoView({behavior:'smooth'})},250)})};
+ el('pfq').oninput=e=>{PF.q=e.target.value;run()};
+ el('pfq').onkeydown=e=>{if(e.key!=='Enter'||!cs)return;const k=vnorm(PF.q);if(!k)return;const m=get(K.products).filter(p=>p.barcode&&vnorm(p.barcode)===k);if(m.length===1){pfAdd(m[0].id,1,PF.pt);PF.q='';el('pfq').value='';el('pfs').innerHTML=pfStrip();bindStrip();run()}};
+ el('pfd').onchange=e=>{PF.dept=e.target.value;run()};const pp=el('pfp');if(pp)pp.onchange=e=>{PF.pt=e.target.value};el('pfo').onchange=e=>{PF.only=e.target.checked;run()};
+ bindStrip();run()}
+/* زر البحث الشامل داخل صفحة المبيعات */
+var _sp3=salesPage;salesPage=function(){_sp3();const f=el('f-add');if(!f||f.querySelector('#gotopf'))return;f.insertAdjacentHTML('beforebegin','<p><button type="button" class="soft-btn" id="gotopf">🔎 بحث شامل عن الأصناف والأسعار</button></p>');el('gotopf').onclick=()=>showPage('pfind')};
+/* ===== تعديل شامل للمنتجات ===== */
+var SE={id:'',q:'',bq:'',bsel:{}};
+function stockEditBox(){
+ const m=document.querySelector('#stock-content .module');if(!m||!can('stock')||m.querySelector('#sedit'))return;const mg=isMgr(),ps=get(K.products);if(!ps.length)return;
+ if(!ps.some(p=>p.id===SE.id))SE.id='';
+ const dn=allDeptNames(),dl='<datalist id="dl-dept">'+dn.map(d=>'<option value="'+esc(d)+'">').join('')+'</datalist>';
+ const optsFor=q=>{const k=vnorm(q);return ps.filter(p=>!k||vnorm([p.name,p.category,p.color,p.size,p.barcode].join(' ')).includes(k)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')||szCmp(a.size,b.size))};
+ m.insertAdjacentHTML('beforeend',`<div id="sedit"><h3>تعديل شامل لمنتج</h3>${dl}<div class="form-grid">${fld('بحث عن المنتج المراد تعديله','<input id="se-q" type="search" autocomplete="off" placeholder="اسم أو باركود أو قسم" value="'+esc(SE.q)+'">')}${fld('المنتج','<select id="se-p"></select>')}</div><div id="se-form"></div>
+ <h3>نقل / تعديل جماعي</h3><div class="note">اختر عدة أصناف (مثلاً كل مقاسات وألوان موديل) وانقلها لقسم آخر أو غيّر اسم الموديل دفعة واحدة.</div>
+ <div class="form-grid">${fld('بحث لتحديد الأصناف','<input id="be-q" type="search" autocomplete="off" placeholder="اكتب اسم الموديل أو القسم" value="'+esc(SE.bq)+'">')}</div><div id="be-list"></div></div>`);
+ const sel=el('se-p');
+ const fillSel=()=>{const L=optsFor(SE.q);sel.innerHTML=L.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===SE.id?' selected':'')+'>'+esc(pLabel(p)+(p.category?' — '+p.category:''))+'</option>').join('')||'<option value="">لا توجد نتائج</option>';if(!L.some(p=>p.id===SE.id))SE.id=L[0]?L[0].id:'';sel.value=SE.id;drawForm()};
+ const drawForm=()=>{const p=ps.find(x=>x.id===SE.id),box=el('se-form');if(!p){box.innerHTML='';return}
+  box.innerHTML=`<form id="f-se"><div class="form-grid">${fld('اسم الصنف / الموديل','<input name="name" value="'+esc(p.name)+'" required>')}${fld('القسم','<input name="category" list="dl-dept" value="'+esc(p.category||'')+'" placeholder="مثال: أولادي">')}${fld('اللون','<input name="color" value="'+esc(p.color||'')+'">')}${fld('المقاس','<input name="size" value="'+esc(p.size||'')+'">')}${fld('الباركود','<input name="barcode" value="'+esc(p.barcode||'')+'">')}${fld('حد التنبيه (أقل كمية)','<input name="min" type="number" min="0" value="'+esc(p.min!==undefined?p.min:'')+'">')}${mg?fld('تكلفة القطعة','<input name="cost" type="number" min="0" step="0.01" value="'+esc(p.cost)+'" required>'):''}${fld('سعر القطاعي','<input name="price" type="number" min="0" step="0.01" value="'+esc(p.price)+'" required>')}${fld('سعر الجملة','<input name="wprice" type="number" min="0" step="0.01" value="'+esc(p.wprice||'')+'">')}</div>
+  <div class="note">الكمية الحالية: <b>${+p.qty||0}</b> — لتعديل الكمية استخدم «الجرد» حتى تُسجَّل الفروق في الحسابات.</div><p><button class="action-btn">حفظ التعديلات</button></p></form>`;
+  el('f-se').onsubmit=e=>{e.preventDefault();const E=e.target.elements,L=get(K.products),x=L.find(z=>z.id===p.id);if(!x)return;
+   const nm=E.name.value.trim();if(!nm)return toast('اكتب اسم الصنف');const bc=E.barcode.value.trim();
+   if(bc&&L.some(z=>z.id!==x.id&&String(z.barcode||'').trim()===bc))return toast('هذا الباركود مسجل لصنف آخر');
+   const nx={name:nm,category:E.category.value.trim(),color:E.color.value.trim(),size:E.size.value.trim(),barcode:bc,price:+E.price.value,wprice:E.wprice.value===''?0:+E.wprice.value};
+   if(!(nx.price>=0)||!(nx.wprice>=0))return toast('السعر غير صحيح');if(mg){nx.cost=+E.cost.value;if(!(nx.cost>=0))return toast('التكلفة غير صحيحة')}
+   if(E.min.value!=='')nx.min=+E.min.value;else delete x.min;
+   const dup=L.find(z=>z.id!==x.id&&vnorm(z.name)===vnorm(nx.name)&&vnorm(z.color||'')===vnorm(nx.color)&&vnorm(z.size||'')===vnorm(nx.size));if(dup)return toast('يوجد صنف بنفس الاسم واللون والمقاس');
+   const ch=[];['name','category','color','size','barcode','price','wprice','cost'].forEach(k=>{if(nx[k]!==undefined&&String(x[k]??'')!==String(nx[k]))ch.push(k+': '+(x[k]??'—')+' ← '+nx[k])});
+   if(!ch.length)return toast('لا توجد تغييرات');Object.assign(x,nx);put(K.products,L);audit('تعديل منتج',pLabel(x)+' · '+ch.join('، '));SE.id=x.id;render();toast('تم حفظ التعديلات')}};
+ const drawBulk=()=>{const k=vnorm(SE.bq),box=el('be-list');if(!k){box.innerHTML='<div class="note">اكتب اسم الموديل أو القسم لعرض الأصناف.</div>';return}
+  const L=optsFor(SE.bq).slice(0,300);if(!L.length){box.innerHTML='<div class="note">لا توجد نتائج</div>';return}
+  box.innerHTML=`<div class="rowbtn"><label class="chk"><input type="checkbox" id="be-all">تحديد الكل (${L.length})</label></div>`+table(['','الصنف','القسم','اللون','المقاس','المتوفر'],L.map(p=>`<tr><td><input type="checkbox" data-b="${esc(p.id)}"${SE.bsel[p.id]?' checked':''}></td><td>${esc(p.name)}</td><td>${esc(p.category||'—')}</td><td>${esc(p.color||'')}</td><td>${esc(p.size||'')}</td><td>${+p.qty||0}</td></tr>`))+
+  `<div class="form-grid">${fld('نقل المحدد إلى القسم','<input id="be-cat" list="dl-dept" placeholder="اختر أو اكتب اسم القسم">')}${fld('أو تغيير اسم الموديل للمحدد','<input id="be-name" placeholder="اتركه فارغاً لعدم التغيير">')}</div><p><button type="button" class="action-btn" id="be-go">تطبيق على المحدد</button> <span id="be-n" class="tag"></span></p>`;
+  const cnt=()=>{const n=Object.values(SE.bsel).filter(Boolean).length;el('be-n').textContent=n?n+' محدد':''};
+  box.querySelectorAll('[data-b]').forEach(c=>c.onchange=()=>{SE.bsel[c.dataset.b]=c.checked;cnt()});
+  el('be-all').onchange=e=>{box.querySelectorAll('[data-b]').forEach(c=>{c.checked=e.target.checked;SE.bsel[c.dataset.b]=c.checked});cnt()};cnt();
+  el('be-go').onclick=()=>{const ids=Object.keys(SE.bsel).filter(i=>SE.bsel[i]&&ps.some(p=>p.id===i)),cat=el('be-cat').value.trim(),nn=el('be-name').value.trim();
+   if(!ids.length)return toast('حدد صنفاً واحداً على الأقل');if(!cat&&!nn)return toast('اكتب القسم الجديد أو الاسم الجديد');
+   const Lp=get(K.products);let n=0,skip=0;ids.forEach(i=>{const x=Lp.find(z=>z.id===i);if(!x)return;if(nn){const dup=Lp.find(z=>z.id!==x.id&&vnorm(z.name)===vnorm(nn)&&vnorm(z.color||'')===vnorm(x.color||'')&&vnorm(z.size||'')===vnorm(x.size||''));if(dup){skip++;return}x.name=nn}if(cat)x.category=cat;n++});
+   if(!n)return toast('لم يتم التعديل: الاسم الجديد يتعارض مع أصناف موجودة');put(K.products,Lp);audit('تعديل جماعي للمنتجات',n+' صنف'+(cat?' · نقل إلى قسم «'+cat+'»':'')+(nn?' · الاسم الجديد «'+nn+'»':''));SE.bsel={};render();toast('تم تعديل '+n+' صنف'+(skip?' (تم تخطي '+skip+' بسبب تعارض الاسم)':''))}};
+ el('se-q').oninput=e=>{SE.q=e.target.value;fillSel()};sel.onchange=()=>{SE.id=sel.value;drawForm()};el('be-q').oninput=e=>{SE.bq=e.target.value;drawBulk()};
+ fillSel();drawBulk()}
+var _sk2=stockPage;stockPage=function(){_sk2();stockEditBox()};
 
 try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
 function uiDecorate(){
