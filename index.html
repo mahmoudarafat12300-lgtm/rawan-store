@@ -397,7 +397,7 @@ body.ui2 .cbtn{border-radius:999px;background:linear-gradient(135deg,hsl(var(--h
  <section id="pfind" class="page"><div id="pfind-content"></div></section>
  <section id="aging" class="page"><div id="aging-content"></div></section>
  <section id="settings" class="page"><div id="settings-content"></div></section>
- <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2027.01.01-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
+ <div style="font-size:10px;color:#91a0b1;text-align:center;margin-top:13px">RAWAN STORE PRO · الإصدار 2027.01.02-أ (الأوفلاين)<br>هذا التطبيق خاص بـ محمود عرفات ونورهان أحمد علي، وغير متوفر على متجر جوجل بلاي أو آب ستور.<br>© محمود عرفات ونورهان أحمد علي — جميع الحقوق محفوظة</div>
 </main></div>
 
 <div id="toast" role="status" hidden></div>
@@ -2238,6 +2238,23 @@ function stockEditBox(){
  el('se-q').oninput=e=>{SE.q=e.target.value;fillSel()};sel.onchange=()=>{SE.id=sel.value;drawForm()};el('be-q').oninput=e=>{SE.bq=e.target.value;drawBulk()};
  fillSel();drawBulk()}
 var _sk2=stockPage;stockPage=function(){_sk2();stockEditBox()};
+
+/* ===== فحص اتساق الخزينة ===== */
+function cashAudit(){const mv=get(K.moves),bal=cashBal();let dep=0,wd=0;mv.forEach(m=>{if(m.type==='إيداع')dep+=+m.amt||0;else wd+=+m.amt||0});dep=r2(dep);wd=r2(wd);const net=r2(dep-wd),br=[];
+ if(mv.length&&Math.abs(r2((+mv[0].balance||0)-bal))>0.004)br.push({top:1,gap:r2(bal-(+mv[0].balance||0))});
+ for(let j=0;j<mv.length;j++){const m=mv[j],before=r2((+m.balance||0)-(m.type==='إيداع'?1:-1)*(+m.amt||0)),prev=j+1<mv.length?(+mv[j+1].balance||0):0;if(Math.abs(r2(before-prev))>0.004)br.push({j,m,gap:r2(before-prev)})}
+ return{dep,wd,net,bal,diff:r2(bal-net),br}}
+var _cp1=cashPage;cashPage=function(){_cp1();const C=document.getElementById('cash-content'),m=C&&C.querySelector('.module');if(!m)return;const A=cashAudit();if(Math.abs(A.diff)<0.005&&!A.br.length)return;
+ const mg=isMgr(),fd=d=>String(d||'').split('-').reverse().join('/');
+ const html=`<div class="note" id="cashchk" style="border-color:#e25b63"><b>⚠️ الرصيد المسجل لا يطابق سجل الحركات</b><br>الرصيد الحالي <b>${money(A.bal)}</b> · صافي الحركات (إيداعات − سحوبات) <b>${money(A.net)}</b> · الفرق <b style="color:#e25b63">${money(A.diff)}</b>
+ ${A.br.length?'<br><small>مواضع انقطاع سلسلة الرصيد (من الأحدث):</small><ul style="margin:6px 0;padding-right:20px">'+A.br.slice(0,6).map(b=>b.top?'<li>الرصيد الحالي يختلف عن رصيد آخر حركة بمقدار '+money(b.gap)+'</li>':'<li>'+esc(b.m.d?fd(b.m.d):b.m.date||'')+' · '+esc(b.m.source||'')+' · '+esc(b.m.reason||'')+' · '+money(b.m.amt)+' — فجوة '+money(b.gap)+'</li>').join('')+'</ul>':''}
+ ${mg?`<p><small>أيهما الصحيح؟ عدّ النقدية في الدرج أولاً.</small></p><p><button type="button" class="soft-btn" id="cc-fixbal">الحركات صحيحة: اضبط الرصيد على ${money(A.net)}</button> <button type="button" class="soft-btn" id="cc-fixmv">الرصيد صحيح: سجّل حركة تسوية بفرق ${money(Math.abs(A.diff))}</button></p>`:'<small>أبلغ المدير لمراجعة الخزينة.</small>'}</div>`;
+ const st=m.querySelector('.stat-row');if(st)st.insertAdjacentHTML('afterend',html);else m.insertAdjacentHTML('afterbegin',html);
+ const b1=el('cc-fixbal'),b2=el('cc-fixmv');
+ if(b1)b1.onclick=()=>{if(b1.dataset.a!=='1'){b1.dataset.a='1';b1.textContent='اضغط مرة ثانية للتأكيد';return}const o=cashBal();put(K.cash,A.net);audit('ضبط رصيد الخزينة على صافي الحركات',money(o)+' ← '+money(A.net));render();toast('تم ضبط الرصيد')};
+ if(b2)b2.onclick=()=>{if(b2.dataset.a!=='1'){b2.dataset.a='1';b2.textContent='اضغط مرة ثانية للتأكيد';return}const d=A.diff;const a=get(K.moves);a.unshift({d:iso(),date:new Date().toLocaleString('ar-EG'),type:d<0?'سحب':'إيداع',amt:Math.abs(d),source:'تسوية',reason:'مطابقة سجل الحركات مع الرصيد',balance:A.bal});put(K.moves,a);audit('تسوية سجل الخزينة','فرق '+money(d));render();toast('تم تسجيل حركة التسوية')}};
+/* تحديث الشاشات الحسابية عند فتحها */
+var _shp=showPage;showPage=function(id){_shp(id);try{if(id==='home'||id==='cash'||id==='reports')render()}catch(e){}};
 
 try{if(localStorage.getItem('rs_ui2')==='1')document.body.classList.add('ui2')}catch(e){}
 function uiDecorate(){
